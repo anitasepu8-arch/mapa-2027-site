@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapa 2027 — Tu camino</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;0,500;0,600;1,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0A0A; --card:#1C1917; --card2:#201C1A; --card3:#160F0D;
+    --gold:#E8CBA0; --gold2:#F0DFC2; --gold3:#FFF2DC; --gold4:#A8865A;
+    --text:#F7F5F0; --text2:#D9D6D0; --text3:#C7C3BC; --text4:#A19F99;
+    --ok:#7FBF8F; --locked:#49443F;
+    --wine:#5E1526; --wine2:#370D18; --wine3:#16070B;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Manrope',system-ui,sans-serif;line-height:1.5}
+  .serif{font-family:'Bodoni Moda',Didot,Georgia,serif}
+  .gold{color:var(--gold2)}
+  .wrap{max-width:1180px;margin:0 auto;padding:40px 24px 90px}
+
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+  header.top .brand{font-size:17px;color:var(--text)}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:99px;background:rgba(232,203,160,.09);border:1px solid rgba(232,203,160,.25);font-size:12.5px;color:var(--gold2);font-weight:600;letter-spacing:.02em}
+
+  h1.title{margin:26px 0 6px;font-size:clamp(30px,4.6vw,46px);font-weight:600;line-height:1.08;letter-spacing:-.015em}
+  p.sub{margin:0 0 30px;color:var(--text3);font-size:15.5px;max-width:620px}
+
+  .statusbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 34px;padding:14px 18px;background:rgba(232,203,160,.05);border:1px solid rgba(232,203,160,.18);border-radius:10px}
+  .statusbar .val{font-size:13.5px;color:var(--gold2);font-weight:700}
+  .statusbar .note{font-size:12.5px;color:var(--text4)}
+
+  .gate{max-width:520px;margin:60px auto;text-align:center;padding:40px 30px;background:linear-gradient(160deg,var(--card2) 0%,var(--card3) 100%);border:1px solid rgba(232,203,160,.22);border-radius:16px}
+  .gate h2{margin:0 0 14px;font-size:26px}
+  .gate p{color:var(--text3);font-size:15px;margin:0 0 22px}
+  .gate input{width:100%;padding:13px 16px;border-radius:8px;border:1px solid rgba(232,203,160,.3);background:rgba(0,0,0,.25);color:var(--text);font-family:inherit;font-size:15px;margin-bottom:14px}
+  .gate button{padding:13px 28px;border-radius:8px;border:none;background:var(--gold);color:#19100F;font-weight:700;font-size:15px;cursor:pointer}
+
+  /* ===== camino ===== */
+  .path-area{position:relative;margin-bottom:10px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+  svg.route{width:100%;height:auto;display:block;min-width:900px}
+
+  /* carta náutica */
+  .chart-panel{stroke:rgba(232,203,160,.26);stroke-width:1}
+  .chart-inner{fill:none;stroke:rgba(232,203,160,.13);stroke-width:.8}
+  .graticule{stroke:#E8CBA0;stroke-width:.7;opacity:.055}
+  .rhumb{stroke:#E8CBA0;stroke-width:.6;opacity:.05}
+  .star{fill:#FFF2DC;animation:twinkle 5s ease-in-out infinite}
+  @keyframes twinkle{0%,100%{opacity:.5}50%{opacity:.12}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .rose line, .rose circle{stroke:#E8CBA0;fill:none}
+  .rose path{fill:#E8CBA0}
+  .rose .rr{animation:spin 160s linear infinite;transform-box:view-box}
+
+  .etapa-num{font-family:'Bodoni Moda',Georgia,serif;font-size:17px;fill:var(--gold4);text-anchor:middle;letter-spacing:.06em}
+  .etapa-name{font-family:'Manrope',sans-serif;font-size:11.5px;font-weight:700;fill:var(--gold);text-anchor:middle;letter-spacing:.07em;text-transform:uppercase}
+  .etapa-days{font-family:'Manrope',sans-serif;font-size:10px;fill:var(--text4);text-anchor:middle;letter-spacing:.04em}
+  .etapa-div{stroke:rgba(232,203,160,.17);stroke-width:.9;stroke-dasharray:3 6}
+
+  .route-line{fill:none;stroke:rgba(232,203,160,.3);stroke-width:1.8;stroke-linecap:round;stroke-dasharray:7 7}
+  .route-progress{fill:none;stroke:url(#routeGrad);stroke-width:3.4;stroke-linecap:round;filter:url(#routeGlow)}
+
+  .pin{cursor:grab;touch-action:none}
+  .pin.dragging{cursor:grabbing}
+  .pin path.body{fill:url(#pinGrad);stroke:#2A1206;stroke-width:1.2}
+  .pin circle.inner{fill:#2A1206;stroke:rgba(255,242,220,.35);stroke-width:.9}
+  .pin ellipse.shadow{fill:rgba(0,0,0,.5)}
+  .pin text.pd{font-family:'Manrope',sans-serif;font-size:12.5px;font-weight:800;fill:var(--gold2);text-anchor:middle}
+  .pin .tag{opacity:0;transition:opacity .18s}
+  .pin.dragging .tag{opacity:1}
+  .pin .tag rect{fill:rgba(16,7,11,.94);stroke:rgba(232,203,160,.5);stroke-width:1}
+  .pin .tag text{font-family:'Manrope',sans-serif;font-size:12px;font-weight:700;fill:var(--gold2);text-anchor:middle}
+  .pinhint{font-family:'Manrope',sans-serif;font-size:11px;fill:var(--text4);text-anchor:middle;letter-spacing:.03em}
+
+  .node{cursor:pointer}
+  .node circle.halo{fill:none;stroke:var(--gold);stroke-width:1.3;opacity:0}
+  .node.today circle.halo{opacity:.9;animation:pulse 2.1s ease-in-out infinite}
+  @keyframes pulse{0%,100%{r:11;opacity:.85}50%{r:19;opacity:.1}}
+  .node circle.dot{fill:#16070B;stroke:rgba(232,203,160,.45);stroke-width:1.6}
+  .node.done circle.dot{fill:var(--gold4);stroke:var(--gold2)}
+  .node.today circle.dot{fill:var(--gold3);stroke:var(--gold3)}
+  .node.call circle.dot{fill:#16070B;stroke:var(--gold2);stroke-width:2}
+  .node.locked circle.dot{stroke:rgba(232,203,160,.2)}
+  .node path.star{fill:var(--gold2)}
+  .node.locked path.star{fill:var(--locked)}
+  .node text.lbl{font-family:'Manrope',sans-serif;font-size:11px;fill:var(--text4);letter-spacing:.03em}
+  .node.today text.lbl, .node.call text.lbl{fill:var(--gold2);font-weight:700}
+  .node.locked text.lbl{fill:var(--text4);opacity:.42}
+  .node.pinned text.lbl{opacity:0}
+  .node:hover circle.dot{stroke:var(--gold3)}
+  .node:hover circle.dot{filter:brightness(1.25)}
+
+  .legend{display:flex;gap:22px;flex-wrap:wrap;margin:18px 0 48px;font-size:12.5px;color:var(--text4)}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
+
+  p.aprendes{margin:0 0 22px;padding:14px 18px;border-left:3px solid var(--gold);background:rgba(232,203,160,.07);border-radius:0 8px 8px 0;font-size:15.5px;color:var(--gold2);font-weight:600;line-height:1.5}
+  ul.entender{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+  ul.entender li{position:relative;padding-left:26px;font-size:15px;color:var(--text2);line-height:1.65}
+  ul.entender li::before{content:'✦';position:absolute;left:0;top:1px;color:var(--gold4);font-size:12px}
+  .video-slot{display:flex;align-items:center;gap:14px;margin:0 0 24px;padding:16px 20px;border-radius:10px;text-decoration:none;
+    background:linear-gradient(100deg,rgba(94,21,38,.5),rgba(42,18,6,.35));border:1px solid rgba(232,203,160,.3)}
+  .video-slot:hover{border-color:rgba(232,203,160,.6)}
+  .video-slot .play{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--gold);color:#2A1206;font-size:14px}
+  .video-slot .vtxt{display:flex;flex-direction:column;gap:2px}
+  .video-slot .vtxt strong{font-size:15px;color:var(--gold2)}
+  .video-slot .vtxt em{font-style:normal;font-size:12.5px;color:var(--text4)}
+  .video-slot.vacio{display:block;color:var(--text4);font-size:13.5px;border-style:dashed;background:none}
+  .video-embed{position:relative;width:100%;padding-top:56.25%;margin:0 0 24px;border-radius:12px;overflow:hidden;border:1px solid rgba(232,203,160,.3);background:#0A0A0A}
+  .video-embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .linkcta{display:flex;align-items:center;gap:16px;margin:16px 0 22px;padding:18px 22px;border-radius:12px;text-decoration:none;
+    background:linear-gradient(100deg,rgba(232,203,160,.16),rgba(168,134,90,.1));border:1.5px solid rgba(232,203,160,.5);
+    box-shadow:0 0 0 1px rgba(232,203,160,.08) inset, 0 8px 20px rgba(0,0,0,.25);transition:border-color .15s,transform .15s}
+  .linkcta:hover{border-color:var(--gold3);transform:translateY(-1px)}
+  .linkcta .lc-icon{font-size:22px;flex:0 0 auto}
+  .linkcta .lc-text{display:flex;flex-direction:column;gap:3px;flex:1 1 auto}
+  .linkcta .lc-text strong{font-size:16px;color:var(--gold3);font-family:'Bodoni Moda',Georgia,serif;font-weight:600}
+  .linkcta .lc-text em{font-style:normal;font-size:13px;color:var(--text3)}
+  .linkcta .lc-arrow{flex:0 0 auto;font-size:13px;font-weight:700;color:#2A1206;background:var(--gold);padding:8px 14px;border-radius:999px;white-space:nowrap}
+  .promptbox{margin:20px 0 24px;border-radius:12px;border:1.5px solid rgba(232,203,160,.55);background:#0A0706;box-shadow:0 0 0 1px rgba(232,203,160,.06) inset, 0 10px 26px rgba(0,0,0,.35);overflow:hidden}
+  .promptbox .pb-head{display:flex;align-items:center;gap:8px;padding:13px 18px;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:#19100F;font-weight:800;background:linear-gradient(100deg,var(--gold2),var(--gold4))}
+  .promptbox .pb-text{margin:0;padding:18px;font-family:'Courier New',ui-monospace,monospace;font-size:13.5px;line-height:1.65;color:var(--gold2);background:rgba(232,203,160,.04);white-space:pre-wrap;word-break:break-word;max-height:420px;overflow-y:auto}
+  .grabar{margin-top:26px;padding:16px 20px;border-radius:10px;border:1px dashed rgba(232,203,160,.35);background:rgba(232,203,160,.04)}
+  .grabar h3{margin:0 0 8px;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:700}
+  .grabar h3 span{color:var(--text4);font-weight:500;letter-spacing:0;text-transform:none}
+  .grabar p{margin:0;font-size:14.5px;color:var(--text2);line-height:1.6}
+
+  /* ===== panel de dia ===== */
+  .daycard{background:linear-gradient(160deg,var(--card2) 0%,var(--card3) 100%);border:1px solid rgba(232,203,160,.22);border-radius:16px;padding:34px 36px;max-width:760px}
+  .daycard .eyebrow{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold2);font-weight:700;margin:0 0 10px}
+  .daycard h2{margin:0 0 4px;font-size:clamp(24px,3vw,32px);font-weight:600}
+  .daycard .fecha{margin:0 0 26px;color:var(--text4);font-size:13.5px}
+
+  .block{margin-bottom:22px;padding:22px 24px;background:rgba(0,0,0,.16);border:1px solid rgba(232,203,160,.14);border-left:3px solid rgba(232,203,160,.35);border-radius:4px 14px 14px 4px}
+  .block h3{margin:0 0 14px;font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold2);font-weight:800}
+  .block p.body{margin:0 0 13px;font-size:16px;color:var(--text2);line-height:1.7}
+  .block p.body:last-child{margin-bottom:0}
+  .block p.body strong{color:var(--gold3);font-weight:700}
+  .block h4.subh{margin:30px 0 16px;padding-top:24px;border-top:1px solid rgba(232,203,160,.2);font-family:'Bodoni Moda',Georgia,serif;font-size:26px;font-weight:600;color:var(--gold3);letter-spacing:.01em;display:flex;align-items:center;gap:10px}
+  .block h4.subh::before{content:'';width:22px;height:2px;background:var(--gold);display:inline-block}
+  .block h4.subh:first-of-type{margin-top:4px;padding-top:0;border-top:none}
+  .block.recurso{border-left-color:var(--gold4);background:rgba(255,255,255,.025)}
+  .block.leccion{border-left-color:var(--gold);background:rgba(255,255,255,.02)}
+  .block.entender{border-left-color:var(--text);background:rgba(255,255,255,.03)}
+  .block.ejemplo{border-left-color:var(--gold3);background:rgba(255,242,220,.06)}
+
+  .taskblock{margin-bottom:24px;padding:20px 22px;background:linear-gradient(135deg,rgba(94,21,38,.55),rgba(55,13,24,.65));border:1.5px solid var(--wine);border-radius:14px;box-shadow:0 0 0 1px rgba(232,203,160,.08) inset, 0 8px 24px rgba(94,21,38,.25)}
+  .taskblock h3{margin:0 0 14px;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold3);font-weight:800;display:inline-flex;align-items:center;gap:8px;padding:6px 14px;background:rgba(232,203,160,.12);border:1px solid rgba(232,203,160,.3);border-radius:99px}
+  .taskbox{display:flex;align-items:flex-start;gap:14px;padding:18px 20px;background:rgba(0,0,0,.2);border:1px solid rgba(232,203,160,.22);border-radius:12px}
+  .taskbox input[type=checkbox]{margin-top:3px;width:19px;height:19px;accent-color:var(--gold);cursor:pointer;flex:none}
+  .taskbox .tlabel{font-size:16.5px;color:var(--gold3);font-weight:700;cursor:pointer}
+  .taskbox .thint{display:block;margin-top:5px;font-size:13px;color:var(--text4);font-weight:400}
+
+  .evidence{margin-top:12px}
+  .evidence textarea{width:100%;min-height:58px;background:rgba(0,0,0,.25);border:1px solid rgba(232,203,160,.18);border-radius:8px;color:var(--text2);font-family:inherit;font-size:14px;padding:11px 13px;resize:vertical}
+  .evidence .row{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;align-items:center}
+  .evidence button{padding:9px 16px;border-radius:7px;border:1px solid rgba(232,203,160,.35);background:transparent;color:var(--gold2);font-size:13px;font-weight:700;cursor:pointer}
+  .evidence button.primary{background:var(--gold);color:#19100F;border-color:var(--gold)}
+  .evidence .savedmsg{font-size:12.5px;color:var(--ok)}
+
+  .tutorial{border:1px solid rgba(232,203,160,.28);border-radius:12px;overflow:hidden;background:rgba(0,0,0,.18)}
+  .tutorial .thead{padding:14px 18px;background:rgba(232,203,160,.08);font-size:13px;font-weight:700;color:var(--gold2);display:flex;align-items:center;gap:8px;letter-spacing:.03em}
+  .step{display:flex;gap:14px;padding:16px 18px;border-top:1px solid rgba(232,203,160,.1)}
+  .step .num{flex:none;width:28px;height:28px;border-radius:50%;background:rgba(232,203,160,.12);border:1px solid rgba(232,203,160,.3);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--gold2);cursor:pointer}
+  .step.done .num{background:var(--gold4);border-color:var(--gold4);color:#19100F}
+  .step .stext{flex:1}
+  .step .stitle{font-size:15px;font-weight:700;color:var(--text);margin-bottom:3px}
+  .step .sdesc{font-size:13.5px;color:var(--text3);line-height:1.55}
+  .step .saction{display:inline-block;margin-top:9px;padding:7px 14px;font-size:12.5px;font-weight:700;border-radius:6px;background:rgba(232,203,160,.12);color:var(--gold2);border:1px solid rgba(232,203,160,.3);cursor:pointer}
+
+  .closed-note{margin-top:20px;padding:16px 20px;background:rgba(0,0,0,.2);border-left:3px solid var(--gold4);border-radius:6px;font-size:14px;color:var(--text3)}
+
+  .tabs{display:flex;gap:8px;margin:0 0 30px;border-bottom:1px solid rgba(232,203,160,.16)}
+  .tab{padding:11px 18px;font-size:13.5px;font-weight:700;color:var(--text4);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer}
+  .tab.active{color:var(--gold2);border-bottom-color:var(--gold)}
+  .adminwrap{display:none}
+  .adminwrap.active{display:block}
+  .adminhead{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+  .adminhead h2{margin:0;font-size:22px;font-weight:600}
+  .adminhead .pct{font-size:13px;color:var(--text4)}
+  .admintable-scroll{overflow-x:auto;border:1px solid rgba(232,203,160,.18);border-radius:12px}
+  table.admintable{border-collapse:collapse;width:100%;font-size:12.5px;min-width:900px}
+  table.admintable th, table.admintable td{padding:9px 7px;text-align:center;border-bottom:1px solid rgba(232,203,160,.08)}
+  table.admintable th{color:var(--text4);font-weight:600;font-size:11px}
+  table.admintable th.namecol, table.admintable td.namecol{text-align:left;padding-left:16px;position:sticky;left:0;background:var(--card3);min-width:150px;font-weight:700;color:var(--text)}
+  table.admintable th.call{color:var(--gold2)}
+  .cell{width:26px;height:26px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px}
+  .cell.done{background:rgba(127,191,143,.22);color:#7FBF8F;border:1px solid rgba(127,191,143,.4)}
+  .cell.pending{background:rgba(232,203,160,.06);color:var(--text4);border:1px solid rgba(232,203,160,.14)}
+  .cell.locked{background:transparent;color:var(--locked);border:1px solid transparent;cursor:default}
+  .reviewpanel{margin-top:24px;padding:22px 26px;background:linear-gradient(160deg,var(--card2) 0%,var(--card3) 100%);border:1px solid rgba(232,203,160,.22);border-radius:14px}
+  .reviewpanel .rp-head{font-size:13px;color:var(--gold2);font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+  .reviewpanel h3{margin:0 0 14px;font-size:19px;font-weight:600}
+  .reviewpanel .rp-text{background:rgba(0,0,0,.2);border-radius:8px;padding:14px 16px;font-size:15px;color:var(--text2);margin-bottom:14px;white-space:pre-wrap}
+  .emptyhint{color:var(--text4);font-size:14px;padding:20px 4px}
+
+  footer.foot{margin-top:60px;padding-top:26px;border-top:1px solid rgba(232,203,160,.14);font-size:12.5px;color:var(--text4)}
+  footer.foot b{color:var(--gold2)}
+
+  @media(max-width:720px){ .daycard{padding:26px 22px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand serif gold">Mapa 2027</div>
+    <div class="pill" id="statusPill">● conectando…</div>
+  </header>
+
+  <h1 class="title serif">Tu camino, día por día</h1>
+  <p class="sub">Entra cada día a ver tu tema, tu recurso y tu tarea. Lo que marques como hecho llega directo a Ana para que lo revise.</p>
+
+  <div id="gateMount"></div>
+  <div id="appMount" style="display:none"></div>
+
+  <footer class="foot">
+    <p><b>Nota técnica:</b> necesitas estar con tu sesión de Claude iniciada (la misma cuenta con la que Ana te compartió este link) para que tu avance quede guardado.</p>
+  </footer>
+
+</div>
+
+<script>
+const DAYS = [
+  {d:0,  fecha:'antes de empezar', tema:'Bienvenida y configuración', recurso:'Video de bienvenida + cómo dejar listas las dos herramientas que vas a usar en el programa: Claude y Muse', tarea:'Crear tu cuenta en Claude y en Muse, canjear el código de Muse, y dejar pegado el prompt inicial de cada una', call:false, tutorial:'muse'},
+  {d:1,  fecha:'mar 1 dic', tema:'Kickoff', recurso:'Live de bienvenida grabada + el Diagnóstico de Identidad de cada quien, explico cómo funciona el programa', tarea:null, call:false},
+  {d:2,  fecha:'mié 2 dic', tema:'Tu diagnóstico', recurso:'Tu PDF de Diagnóstico + clase corta sobre cómo leerlo y qué significa tu arquetipo', tarea:'Releer tu diagnóstico y subrayar lo que más te golpeó', call:false},
+  {d:3,  fecha:'jue 3 dic', tema:'Posicionamiento', recurso:'Plantilla de posicionamiento + clase sobre cómo sacar tu frase a partir del diagnóstico', tarea:'Escribir tu primer borrador de posicionamiento', call:false},
+  {d:4,  fecha:'vie 4 dic', tema:'Ángulos de comunicación', recurso:'Plantilla de ángulos + clase sobre qué son y cómo encontrarlos en tu diagnóstico', tarea:'Listar tus 3 ángulos', call:false},
+  {d:5,  fecha:'sáb 5 dic', tema:'Tendencias y perfil', recurso:'Guía de lectura de tendencias + clase sobre cómo leer tendencias y tu perfil frente a tu competencia', tarea:'Guardar 3 referencias que te sirvan', call:false},
+  {d:6,  fecha:'dom 6 dic', tema:'Pilares + estética', recurso:'Plantilla de pilares (armamos juntas tus pilares de contenido) y aquí mismo defines tus colores y tu estética visual, antes de producir nada', tarea:'Definir tus pilares con la plantilla y dejar tus colores definidos', call:false},
+  {d:7,  fecha:'lun 7 dic', tema:'Llamada en vivo 1', recurso:'Revisión en vivo de posicionamiento, ángulos, pilares y colores', tarea:'Preguntas abiertas', call:true},
+  {d:8,  fecha:'mar 8 dic', tema:'El editor', recurso:'Tutorial de conexión paso a paso de tu editor de carruseles — apalancarlo apenas tengas tus pilares listos (día 6)', tarea:'Dejar el editor conectado y probado', call:false, tutorial:'editor'},
+  {d:9,  fecha:'mié 9 dic', tema:'Carruseles automatizados', recurso:'Demo grabada del editor + la automatización de carruseles', tarea:'Producir tu primer carrusel con el sistema', call:false},
+  {d:10, fecha:'jue 10 dic', tema:'Editar con IA', recurso:'Video del flujo de edición con el editor de IA — úsalo sobre el carrusel que ya produjiste el día 9', tarea:'Editar una pieza con IA', call:false},
+  {d:11, fecha:'vie 11 dic', tema:'El Gem', recurso:'Acceso al Gem + guía de uso de tu Gem de contenido ilimitado — apóyate en él cada vez que te quedes sin ideas', tarea:'Generar 5 ideas de contenido con el Gem', call:false},
+  {d:12, fecha:'sáb 12 dic', tema:'Calendario 2027', recurso:'Plantilla de calendario + el Gem para llenarlo más rápido. Armas el esqueleto del año completo (tema por mes y por trimestre) y detallas el primer trimestre', tarea:'Completar el esqueleto 2027 y el Q1 en detalle', call:false},
+  {d:13, fecha:'dom 13 dic', tema:'Imagen y presencia en cámara', recurso:'Guía de estética visual (vestuario, luz, fondo) + catálogo de avatares — decides avatar o cámara propia. Hoy grabas tu primer video corto de prueba', tarea:'Definir tu estética y grabar tu primer video de prueba', call:false},
+  {d:14, fecha:'lun 14 dic', tema:'Llamada en vivo 2', recurso:'Revisión en vivo de carruseles, calendario, imagen en cámara y tu video de prueba', tarea:'Dudas técnicas', call:true},
+  {d:15, fecha:'mar 15 dic', tema:'El agente IA', recurso:'Guía de configuración de tu agente IA, lo dejas corriendo desde hoy', tarea:'Dejar tu agente IA configurado', call:false},
+  {d:16, fecha:'mié 16 dic', tema:'Tu agente IA en marcha', recurso:'Primera corrida real sobre tu propio contenido', tarea:'Publicar algo que salió de esa corrida', call:false},
+  {d:17, fecha:'jue 17 dic', tema:'Ajustes', recurso:'Sesión de ajuste 1:1 sobre estrategia, ángulos o calendario, apalancando lo que ya arrojó tu agente IA (día 16)', tarea:'Ajustar lo que no esté funcionando', call:false},
+  {d:18, fecha:'vie 18 dic', tema:'Integración', recurso:'Checklist de integración — cómo queda todo conectado: diagnóstico, estrategia, editor, Gem, agente IA', tarea:'Correr el sistema completo una vez, de punta a punta', call:false},
+  {d:19, fecha:'sáb 19 dic', tema:'Hablar frente a cámara', recurso:'Guía de formatos para hablar en cámara + herramientas (teleprompter, subtítulos automáticos). Hoy grabas tu video final, con el formato que más te acomode', tarea:'Grabar tu video final', call:false},
+  {d:20, fecha:'dom 20 dic', tema:'Checklist de salida', recurso:'Qué te llevas y cómo seguir sola a partir de enero — se revisan aquí los casos puntuales que queden pendientes', tarea:'Completar tu checklist de salida', call:false},
+  {d:21, fecha:'lun 21 dic', tema:'Llamada en vivo 3, cierre', recurso:'Cierre del grupo, celebración y próximos pasos', tarea:null, call:true, destino:true},
+];
+
+const VIDEOS = {0:'https://www.loom.com/share/472414ceac554876994995198abaa307', 1:'https://www.loom.com/share/2292394701624671828a714e8ddfd6cd', 2:'', 3:'', 4:'', 5:'', 6:'', 7:'', 8:'', 9:'', 10:'', 11:'', 12:'', 13:'', 14:'', 15:'', 16:'', 17:'', 18:'', 19:'', 20:'', 21:''};
+
+const TUTORIALS = {
+  editor: {
+    titulo: 'Conectar tu editor de carruseles',
+    pasos: [
+      { t:'Crea tu cuenta', d:'Entra con el link que te paso y regístrate.' },
+      { t:'Carga tu paleta y tipografías', d:'Sube los colores y fuentes que definiste el día 6.' },
+      { t:'Haz una prueba', d:'Arma un slide de prueba para confirmar que todo quedó conectado.' }
+    ]
+  },
+  muse: {
+    titulo: 'Activar Muse',
+    pasos: [
+      { t:'Únete y crea tu cuenta', d:'Entra con el link de arriba (el de los 1.000 millones de tokens) y regístrate.' },
+      { t:'Mira el video de activación', d:'Dura menos de 2 minutos y te muestra exactamente dónde canjear el código.' },
+      { t:'Canjea tu código', d:'Dentro de las primeras 48 horas, antes de que la opción desaparezca. En la app (iPhone o Android): Ajustes → Canjear token → escribe HI3T04 → confirma. En la web (muse.ai): Ajustes → General → Uso → Canjear código de invitación → escribe HI3T04 → confirma.' },
+      { t:'Pega tu prompt inicial', d:'Copia el prompt de abajo y pégalo como tu primer mensaje en Muse, para que arranque ya configurado.' }
+    ]
+  }
+};
+
+const LESSONS = {
+  "1": {
+    "aprendes": "Cómo funciona Mapa 2027 y por qué el orden de los 21 días no es negociable.",
+    "leccion": [
+      "Mapa 2027 no está ordenado por temas, está ordenado por dependencias.",
+      "**Semana 1.** Define qué vendes, a quién y por qué a ti.",
+      "**Semana 2.** Convierte eso en un sistema de contenido que no se queda sin ideas.",
+      "**Semana 3.** Lo baja a una rutina que puedes sostener sola.",
+      "Ese orden importa porque cada etapa se apoya en la anterior. Si el posicionamiento de la semana 1 queda flojo, el contenido de la semana 2 no tiene desde dónde salir: vas a producir piezas bonitas que no dicen nada tuyo. Y si el sistema de la semana 2 no queda armado, la semana 3 no tiene qué sostener: vuelves a publicar por inspiración.",
+      "Por eso el camino se abre día por día y no de golpe. No es para dosificar: es para que no te saltes la base y después tengas que rehacer todo."
+    ],
+    "entender": [
+      "No vas a salir de aquí con más ideas. Vas a salir con dirección: qué vender, a quién, y por qué tienen que elegirte a ti.",
+      "Esto no promete resultados de dinero. Promete claridad y un plan que puedas ejecutar desde enero.",
+      "Las tareas no son tarea escolar: cada una produce una pieza de tu mapa. Si no las haces, llegas a enero con apuntes, no con un sistema.",
+      "Estas lecciones te enseñan el método para que lo entiendas. La estrategia, al final, te la entrego yo ya hecha, aplicada a tu caso."
+    ],
+    "grabar": "Bienvenida de 4–6 min: por qué el orden de las 3 semanas no es negociable, cómo se usa el camino (pin, tareas, tu revisión) y qué se llevan el día 21. Cierra pidiendo que lean su Diagnóstico antes de mañana. Aclara también que las lecciones enseñan el método y que la estrategia final se la entregas tú ya hecha."
+  },
+  "2": {
+    "aprendes": "Cómo leer tu Diagnóstico de Identidad para sacarle decisiones de negocio, no solo descripciones que te gusten.",
+    "leccion": [
+      "Tu Diagnóstico es una lectura simbólica aplicada a decisiones de negocio. No es un horóscopo y no garantiza resultados: te da dirección. Lo que hace es cruzar cuatro sistemas y mostrarte patrones que tú ya vives pero no habías nombrado.",
+      "La forma equivocada de leerlo es buscar lo que te halaga. La forma útil es buscar tres cosas: qué confirma de lo que ya sabías, qué matiza, y sobre todo qué contradice de frente. Lo que contradice es lo valioso, porque ahí está la decisión que vienes postergando.",
+      "Mientras lees, subraya con un criterio concreto: cualquier frase que te haga pensar \"esto explica por qué me cuesta X\" o \"esto explica por qué me sale fácil Y\". Esas frases son materia prima directa para tu diferencial de mañana."
+    ],
+    "entender": [
+      "Tu diferencial casi nunca es lo que más te esfuerzas en hacer. Suele ser lo que te sale fácil y asumes que todo el mundo hace igual.",
+      "Lo que te incomoda del diagnóstico no es un error: es el punto donde tu estrategia actual está peleada con cómo funcionas.",
+      "Lo que subrayes hoy se usa mañana. No es lectura de contemplación."
+    ],
+    "grabar": "Clase corta de 6–8 min: cómo se lee un Diagnóstico QB (confirma / matiza / contradice), con un ejemplo real anonimizado. Insiste en que subrayen lo que incomoda, no lo que halaga."
+  },
+  "3": {
+    "aprendes": "A escribir tu posicionamiento en una frase: quién eres en el mercado y por qué tienen que elegirte a ti.",
+    "leccion": [
+      "Tu posicionamiento es una frase que responde cuatro cosas a la vez: a quién ayudas, a qué resultado lo llevas, a través de qué forma única, y sin qué. La plantilla es: Ayudo a [quién] a [resultado] a través de [forma única], sin [lo que combate].",
+      "Antes de escribirla hay que bajar de nicho a subnicho. Hablar de todo es que nadie te recuerde. Marketing → marca personal → marca personal para coaches → marca personal para coaches que quieren vender servicios premium. Cada paso te quita público y te suma memoria. Se siente como perder mercado y es lo contrario: es dejar de competir con todos.",
+      "El \"quién\" no puede ser mujeres, emprendedores ni gente que quiere crecer. Tiene que decir en qué etapa está, qué problema tiene y con qué palabras lo dice ella. Y el \"a través de\" es tu diferencial: un método propio, una especialización, tu experiencia previa, o la experiencia que vive tu clienta contigo.",
+      "El \"sin\" es el que más se salta y el que más trabaja. Ahí va tu postura: la idea de tu industria que no compartes. Tiene que ser real, no inventada para sonar polémica. Si todas en tu rubro prometen rapidez y tú prometes criterio, el \"sin\" es \"sin recetas rápidas que no se sostienen\"."
+    ],
+    "entender": [
+      "Nicharte no es limitarte. Es dejar de ser comparable.",
+      "Si tu frase le sirve igual a otra persona de tu rubro, todavía no es tu posicionamiento: es la descripción de tu categoría.",
+      "Tu diferencial sale de lo que haces distinto, no de lo que haces mejor. \"Mejor\" no se puede comprobar en un perfil; \"distinto\" sí."
+    ],
+    "grabar": "La clase más importante del programa, 12–15 min: nicho → subnicho (con la escalera en pantalla), diferencial, postura, y la fórmula armada en vivo con un caso. Enseña el \"sin\" con calma, es el que más se salta.",
+    "ejemplos": {
+      "farmasi": "Farmasi: el posicionamiento flojo es \"vendo productos Farmasi y reclutó gente\", que es lo que dice cualquiera de tu red. El fuerte nombra a quién le hablas y qué le resuelve: \"Ayudo a mujeres que quieren vender cosmética y formar su propio equipo a desarrollar a sus vendedoras con acompañamiento de líder a líder, sin presionar para reclutar ni para comprar stock\". Tu \"sin\" es la postura: formar líderes toma tiempo, y no prometes ganancias rápidas.",
+      "importacion": "Importaciones y belleza: el posicionamiento flojo es \"importo productos de belleza\". El fuerte nombra lo que de verdad compran: \"Ayudo a dueñas de centros de belleza a tener stock que sí rota a través de una selección curada y plazos que se cumplen, sin anticipos a ciegas ni proveedores que desaparecen\". Lo que te compran no son importaciones: es no tener que preocuparse.",
+      "coach": "Coaching de mindset: \"Ayudo a mujeres profesionales que ya lograron lo de afuera y siguen sintiéndose en deuda a recuperar criterio propio, a través de un trabajo de creencias con estructura, sin frases motivacionales ni positividad forzada\". Fíjate que el \"sin\" te separa de la mitad del nicho de coaching.",
+      "mindset": "Coaching de mindset: \"Ayudo a mujeres profesionales que ya lograron lo de afuera y siguen sintiéndose en deuda a recuperar criterio propio, a través de un trabajo de creencias con estructura, sin frases motivacionales ni positividad forzada\". Fíjate que el \"sin\" te separa de la mitad del nicho de coaching.",
+      "acompanamiento": "Acompañamiento 1:1: si lo tuyo no es vender sesiones sino sostener un proceso, dilo así: \"Acompaño a mujeres que están atravesando un cambio que nadie a su alrededor entiende, a través de un proceso 1:1 de pocas plazas, sin programas masivos ni grupos donde te pierdes\". Las pocas plazas no son una limitación: son el posicionamiento.",
+      "mercadeo": "Redes de mercadeo: el posicionamiento flojo es \"vendo productos de la marca\", que es lo que dice cualquiera de tu red. El fuerte nombra a quién le hablas y qué cambia en su vida: \"Ayudo a mujeres con trabajo de tiempo completo a construir un ingreso extra con clientela propia, a través de una forma de vender que no depende de reclutar, sin promesas de ganancias rápidas ni presión para comprar stock\". Tu \"sin\" es la postura de tu industria: el que promete ganancias rápidas es quien más daña la reputación de todas.",
+      "coca": "Comercio mayorista en Bolivia: el posicionamiento flojo es \"vendo al por mayor\". El fuerte nombra a quién le vendes y qué le resuelve: \"Ayudo a comerciantes que abastecen mercados y tiendas de la ciudad a tener producto constante y con documentación en regla, a través de pedidos programados por volumen, sin faltantes de última hora ni precios que cambian sin aviso\". Lo que te compran no es el producto: es que el pedido llegue completo y en fecha.",
+      "clinic": "Spa clínico: el posicionamiento flojo es \"tratamientos de estética y bienestar\". El fuerte separa lo clínico de la experiencia y nombra a quien ya probó de todo: \"Ayudo a mujeres que llevan años probando tratamientos sin ver cambios a entender qué necesita su piel, a través de una valoración previa y un plan por fases, sin paquetes de sesiones que se venden antes de evaluar\". Tu diferencial es que evalúas antes de vender.",
+      "holistic": "Spa holístico: el posicionamiento flojo es \"relajación y bienestar integral\". El fuerte nombra el estado en que llega la clienta: \"Ayudo a mujeres con agendas que no paran a bajar la tensión de su cuerpo, a través de sesiones guiadas por ritmo y escucha, sin promesas de sanación ni resultados que no se pueden comprobar\". Tu postura: no vendes curas, vendes una pausa con método.",
+      "spa": "Spa de belleza: el posicionamiento flojo es \"tratamientos faciales y corporales\". El fuerte dice a quién y en qué momento: \"Ayudo a mujeres que trabajan todo el día a sentirse cuidadas sin perder dos horas, a través de tratamientos de cita corta con un protocolo que se repite igual cada vez, sin combos que te venden en la puerta\". Lo que compran es constancia, no tratamientos.",
+      "derech": "Derecho: el posicionamiento flojo es \"asesoría legal para empresas\". El fuerte nombra el momento en que la clienta se equivoca: \"Ayudo a dueñas de negocio que firman contratos que no entienden a quedar protegidas antes de firmar, a través de una revisión explicada en palabras normales, sin lenguaje legal que te obligue a confiar a ciegas\".",
+      "medic": "Médico: el posicionamiento flojo es \"consulta médica general\". El fuerte nombra el síntoma que normalizaron: \"Ayudo a mujeres de más de 35 que llevan años con síntomas que les dijeron que eran normales a entender qué les pasa, a través de consultas largas con estudios que sí se leen, sin diagnósticos de diez minutos\". Un posicionamiento médico no promete curas: promete claridad.",
+      "_default": "Toma tu rubro y hazlo dos veces: primero escribe la frase como la escribiría cualquiera de tu categoría. Después táchala y escribe la que solo puedes firmar tú. La diferencia entre las dos es tu diferencial — y si no hay diferencia, ahí está tu trabajo de hoy."
+    }
+  },
+  "4": {
+    "aprendes": "La diferencia entre un tema y un ángulo, y cómo sacar tus 3 ángulos de tu posicionamiento.",
+    "leccion": [
+      "Un tema es de qué hablas. Un ángulo es desde dónde lo cuentas. \"Posicionamiento\" es un tema; \"por qué la que cobra el doble que tú no sabe más que tú\" es un ángulo. El tema lo tiene todo tu rubro. El ángulo es tuyo.",
+      "Los ángulos no se inventan buscando ideas: se sacan de tu posicionamiento de ayer.",
+      "**Del \"quién\"** sale el ángulo del problema: hablas desde el síntoma que tu clienta ya siente y puede nombrar.",
+      "**De la \"forma única\"** sale el ángulo del método: muestras cómo lo haces tú y por qué así.",
+      "**Del \"sin\"** sale el ángulo de la postura: dices qué está mal en cómo lo hace tu industria.",
+      "Con esos tres puedes producir todo el año sin repetirte, porque un mismo tema cambia completo al cambiarle el ángulo. Y sobre todo: los tres suenan a ti. Las ideas prestadas de otra cuenta suenan a esa cuenta."
+    ],
+    "entender": [
+      "Si tu contenido se queda sin ideas, casi nunca es falta de creatividad: es que estás buscando temas en vez de ángulos.",
+      "El ángulo del síntoma es el que más atrae; el del método es el que más convierte; el de la postura es el que más te distingue. Necesitas los tres.",
+      "Un ángulo se escribe desde el problema de tu clienta en sus palabras, no en tu vocabulario técnico."
+    ],
+    "grabar": "Clase de 8–10 min: tema vs ángulo con ejemplos de rubros distintos, y la derivación de los 3 ángulos desde la frase de posicionamiento del día 3.",
+    "ejemplos": {
+      "farmasi": "Farmasi. Síntoma: \"mis vendedoras se van a los tres meses y no sé por qué\". Método: \"por qué formo a cada nueva vendedora antes de pedirle que venda\". Postura: \"reclutar sin formar le cuesta a tu equipo más que cualquier comisión\".",
+      "importacion": "Importaciones y belleza. Síntoma: \"el stock que compraste en marzo sigue en la caja\". Método: \"cómo elijo qué traer — los tres filtros antes de hacer un pedido\". Postura: \"el proveedor más barato es el más caro cuando no cumple plazos\".",
+      "coach": "Coaching de mindset. Síntoma: \"lograste todo lo que te propusiste y sigues sintiendo que debes algo\". Método: \"por qué trabajo creencias con estructura y no con afirmaciones\". Postura: \"la positividad forzada es evitación con buena cara\".",
+      "mindset": "Coaching de mindset. Síntoma: \"lograste todo lo que te propusiste y sigues sintiendo que debes algo\". Método: \"por qué trabajo creencias con estructura y no con afirmaciones\". Postura: \"la positividad forzada es evitación con buena cara\".",
+      "acompanamiento": "Acompañamiento 1:1. Síntoma: \"estás en un cambio que nadie a tu alrededor entiende\". Método: \"por qué trabajo con pocas personas a la vez\". Postura: \"no todo proceso se puede hacer en grupo\".",
+      "mercadeo": "Redes de mercadeo. Síntoma: \"trabajo de noche y mi ingreso extra no llega\". Método: \"por qué construyo clientela propia antes de pensar en reclutar\". Postura: \"el que promete ganancias rápidas le hace daño a toda la industria\".",
+      "coca": "Comercio mayorista. Síntoma: \"el pedido llegó incompleto y ya tenía clientes esperando\". Método: \"cómo organizo pedidos por volumen para no quedarme sin producto\". Postura: \"un proveedor que cambia precios sin aviso no es un proveedor, es un riesgo\".",
+      "clinic": "Spa clínico. Síntoma: \"llevo años probando tratamientos y mi piel sigue igual\". Método: \"por qué evalúo antes de proponer cualquier sesión\". Postura: \"un paquete vendido sin evaluación es una venta, no un tratamiento\".",
+      "holistic": "Spa holístico. Síntoma: \"vivo con el cuerpo en tensión todo el día y no sé cómo bajarla\". Método: \"por qué cada sesión sigue un ritmo y no una lista de técnicas\". Postura: \"relajarse no se compra por paquete, se practica\".",
+      "spa": "Spa de belleza. Síntoma: \"no tengo dos horas, pero necesito sentirme cuidada\". Método: \"por qué todos mis tratamientos son de cita corta con protocolo fijo\". Postura: \"el combo que te venden en la puerta casi nunca es lo que necesitas\".",
+      "derech": "Derecho. Síntoma: \"firmé algo que no leí completo\". Método: \"cómo reviso un contrato, cláusula por cláusula, antes de tu firma\". Postura: \"si tu abogada no te lo explica en palabras normales, no te está protegiendo\".",
+      "medic": "Médico. Síntoma: \"llevo años con esto y me dijeron que era normal\". Método: \"por qué mi primera consulta dura una hora y revisa tus estudios\". Postura: \"un análisis sin contexto no es un diagnóstico\".",
+      "_default": "Escribe tus tres así: el síntoma en las palabras exactas que usa tu clienta cuando te escribe, tu método en una frase que empiece con \"por qué yo…\", y tu postura como la frase que incomodaría a tu competencia."
+    }
+  },
+  "5": {
+    "aprendes": "A mirar referencias sin copiarlas, y a dejar tu perfil diciendo lo que acabas de definir.",
+    "leccion": [
+      "La referencia se usa para encontrar el hueco, no para imitar. El ejercicio es concreto: entra a las tres cuentas más parecidas a la tuya y anota dos columnas — qué dicen todas, y qué no dice ninguna. Lo que dicen todas es el ruido de tu categoría: si lo repites, te vuelves comparable. Lo que no dice ninguna, y tú sí puedes sostener, es tu entrada.",
+      "De las tendencias toma el formato, nunca el mensaje. Un formato que está funcionando es un envase; lo que va adentro tiene que ser tu ángulo del día 4. Cuando alguien copia el mensaje completo se le nota, y además compite con la cuenta original en su propio terreno.",
+      "Después baja esto a tu perfil, que es lo primero que alguien ve. Tu nombre debe ser buscable, tu bio debe decir tu posicionamiento del día 3 en lenguaje de clienta — no tu cargo — y tu foto y destacados tienen que confirmar lo mismo. Un perfil que no dice a quién ayudas obliga al visitante a adivinar, y nadie adivina: se va.",
+      "§SUB§Tu perfil también vende: el sistema SYK",
+      "Tu perfil no es solo una carta de presentación: es el lugar donde se abre la conversación. Y la conversación se abre con una palabra clave. El caption de tus piezas no tiene que vender: es solo el disparador, una línea con la palabra. El contenido vende; el caption dispara.",
+      "Tus fijados son tu menú de casos: cada fijado es un caso real con su propia palabra. Y tus destacados de clientes son tu biblioteca de prueba: ahí está la evidencia de que lo que dices funciona. Una cuenta, un embudo: no mezcles ofertas en el mismo perfil."
+    ],
+    "entender": [
+      "Copiar el formato es estrategia. Copiar el mensaje es quedarte sin marca.",
+      "Tu bio no es tu currículum. Es la respuesta a \"¿esto es para mí?\" en tres segundos.",
+      "Lo que no dice nadie en tu nicho y tú puedes sostener con experiencia es, casi siempre, tu diferencial más vendible.",
+      "El caption es el disparador, no la venta. Una línea con la palabra clave alcanza.",
+      "Tus fijados son tu menú de casos y tus destacados de clientes, tu biblioteca de prueba.",
+      "Una cuenta, un embudo: no mezcles ofertas."
+    ],
+    "grabar": "Clase de 6–8 min + pantalla compartida: el ejercicio de las 3 cuentas (qué dicen todas / qué no dice ninguna) y una revisión de bio en vivo, de antes y después. Muestra un perfil ordenado como menú de casos: fijados con su palabra y destacados de clientes.",
+    "ejemplos": {
+      "farmasi": "Tu bio: \"Formo mujeres para que vendan cosmética con su propia clientela y, después, su propio equipo\". Lo que nadie dice en tu red: que un líder se mide por cuántas de sus vendedoras siguen vendiendo a los seis meses.",
+      "importacion": "Tu bio dice a quién: \"Ayudo a dueñas de centros de belleza a tener stock que sí rota\". Lo que nadie dice en tu nicho: que el riesgo de importar está en el proveedor, no en el precio.",
+      "coach": "Tu bio: \"Ayudo a mujeres profesionales a recuperar criterio propio, sin frases motivacionales\". Lo que nadie dice en coaching: que la positividad forzada es evitación con buena cara.",
+      "mindset": "Tu bio: \"Ayudo a mujeres profesionales a recuperar criterio propio, sin frases motivacionales\". Lo que nadie dice en coaching: que la positividad forzada es evitación con buena cara.",
+      "acompanamiento": "Tu bio: \"Acompaño a mujeres en un cambio que nadie a su alrededor entiende, en procesos 1:1 de pocas plazas\". Lo que nadie dice: que no todo proceso cabe en un grupo.",
+      "mercadeo": "Tu bio: \"Ayudo a mujeres con trabajo a construir un ingreso extra con clientela propia\". Lo que nadie dice en tu red: que vender sin reclutar también es un negocio.",
+      "coca": "Tu bio: \"Abastezco a comerciantes con pedidos programados y documentación en regla\". Lo que nadie dice en tu rubro: que la constancia del proveedor vende más que el precio.",
+      "clinic": "Tu bio: \"Valoramos tu piel antes de tratarla. Tratamientos clínicos con plan por fases\". Lo que nadie dice: que evaluar antes de vender es el mejor argumento.",
+      "holistic": "Tu bio: \"Sesiones guiadas para bajar la tensión del cuerpo, sin promesas de sanación\". Lo que nadie dice: que la pausa también es un método.",
+      "spa": "Tu bio: \"Tratamientos de cita corta para mujeres que no tienen dos horas\". Lo que nadie dice: que la constancia vende más que el combo.",
+      "derech": "Tu bio: \"Revisión de contratos en palabras normales, antes de que firmes\". Lo que nadie dice: que la revisión previa cuesta mucho menos que el conflicto.",
+      "medic": "Tu bio: \"Consulta larga para mujeres con síntomas que les dijeron que eran normales\". Lo que nadie dice: que lo que tu paciente busca es claridad, no un diagnóstico rápido.",
+      "_default": "Escribe tu bio en lenguaje de tu clienta: quién eres para ella, qué resuelves y para quién no eres. Después compara con tu posicionamiento del día 3: si no dicen lo mismo, tu perfil obliga a adivinar."
+    }
+  },
+  "6": {
+    "aprendes": "A definir tus pilares de contenido y la identidad visual que los acompaña.",
+    "leccion": [
+      "Los pilares no son los temas que te gustan. Son territorios de contenido donde se cruzan tres cosas: tu experiencia, un problema real de tu clienta, y tu posicionamiento. Si un pilar no toca los tres, no es un pilar: es un gusto personal.",
+      "Van entre 3 y 5, nunca más. Y cada uno se define completo: nombre, el problema que resuelve dicho en las palabras de tu clienta, su función dentro de tu estrategia (atraer, dar autoridad, acercar a la venta) y tres ideas de contenido concretas. Si no puedes escribir las tres ideas, el pilar está mal definido y se te va a secar en febrero.",
+      "La identidad visual es lo que hace que te reconozcan antes de leer tu nombre. Dos o tres colores principales con su código HEX — no \"azulito\" —, una o dos tipografías, una dirección de foto y un estilo gráfico. La prueba es dura y es la que vale: pon tus últimas nueve publicaciones juntas y pregúntate si parecen de la misma marca.",
+      "Y un aviso que te ahorra meses: la estética no se elige por lo que está de moda, se elige por lo que tu posicionamiento necesita sostener. Si vendes criterio y calma, una paleta estridente te contradice aunque esté bonita."
+    ],
+    "entender": [
+      "3 a 5 pilares. Más que eso no es riqueza, es que todavía no decidiste.",
+      "Un pilar sin problema de clienta adentro es un tema que te gusta a ti.",
+      "Si tus últimas 9 publicaciones no parecen de la misma marca, no tienes identidad todavía: tienes publicaciones."
+    ],
+    "grabar": "Clase de 10–12 min: la ficha de pilar completa armada en vivo, y la prueba de las 9 publicaciones juntas para la identidad visual. Muestra una paleta que contradice un posicionamiento, se entiende mejor con el error a la vista.",
+    "ejemplos": {
+      "farmasi": "Farmasi, 3 pilares: Formación de líderes (problema: \"mis vendedoras no saben por dónde empezar\"; función: autoridad) · Cómo acompaño a mi equipo (problema: \"no quiero perder a quien empieza\"; función: atraer) · Mi día a día como líder (problema: \"no sé si puedo sostener el equipo\"; función: acercar a la venta).",
+      "importacion": "Importaciones y belleza, 3 pilares: Selección (problema: \"no sé qué va a rotar\"; función: autoridad) · Cumplimiento (problema: \"me han dejado colgada con los plazos\"; función: acercar a la venta) · Negocio de belleza (problema: \"compro por impulso y me quedo con stock\"; función: atraer).",
+      "coach": "Coaching de mindset, 3 pilares: Criterio propio (problema: \"decido según lo que esperan de mí\"; función: atraer) · Creencias con estructura (problema: \"ya intenté con afirmaciones y no pasó nada\"; función: autoridad) · Cómo trabajo (problema: \"no sé si esto es para mí\"; función: acercar a la venta).",
+      "mindset": "Coaching de mindset, 3 pilares: Criterio propio (problema: \"decido según lo que esperan de mí\"; función: atraer) · Creencias con estructura (problema: \"ya intenté con afirmaciones y no pasó nada\"; función: autoridad) · Cómo trabajo (problema: \"no sé si esto es para mí\"; función: acercar a la venta).",
+      "acompanamiento": "Acompañamiento 1:1, 3 pilares: El cambio que nadie entiende (atraer) · Cómo acompaño y por qué con pocas (autoridad) · Qué pasa dentro del proceso (acercar a la venta).",
+      "mercadeo": "Redes de mercadeo, 3 pilares: Ingreso extra sin prisa (problema: \"quiero un ingreso sin dejar mi trabajo\"; función: atraer) · Cómo vendo sin presionar (problema: \"no quiero vender a mis amigas\"; función: autoridad) · Mi día a día en la red (problema: \"no sé si esto me conviene\"; función: acercar a la venta).",
+      "coca": "Comercio mayorista, 3 pilares: Abastecimiento sin faltantes (problema: \"me quedé sin producto con clientes esperando\"; función: autoridad) · Pedidos y precios (problema: \"el precio cambió sin aviso\"; función: acercar a la venta) · Cómo trabajo con comerciantes (problema: \"no sé si puedo confiar en este proveedor\"; función: atraer).",
+      "clinic": "Spa clínico, 3 pilares: Evaluar antes de tratar (problema: \"ya probé de todo y nada cambió\"; función: autoridad) · Qué pasa en tu valoración (problema: \"no sé qué me van a hacer\"; función: acercar a la venta) · Piel y constancia (problema: \"abandono los tratamientos a la mitad\"; función: atraer).",
+      "holistic": "Spa holístico, 3 pilares: Pausa con método (problema: \"no sé cómo bajar la tensión\"; función: atraer) · Cómo guío cada sesión (problema: \"todo lo que probé fue una lista de técnicas\"; función: autoridad) · Qué esperar de tu primera visita (problema: \"no sé si esto es para mí\"; función: acercar a la venta).",
+      "spa": "Spa de belleza, 3 pilares: Cuidado de cita corta (problema: \"no tengo tiempo\"; función: atraer) · Protocolos que se repiten (problema: \"cada visita es distinta\"; función: autoridad) · Constancia (problema: \"me gustan los tratamientos pero no vuelvo\"; función: acercar a la venta).",
+      "derech": "Derecho, 3 pilares: Lo que firmas sin leer (problema: \"firmé y después me di cuenta\"; función: atraer) · Cláusula por cláusula (problema: \"no entiendo lo que me piden firmar\"; función: autoridad) · Cómo trabajo contigo (problema: \"no sé cuánto cuesta protegerme\"; función: acercar a la venta).",
+      "medic": "Médico, 3 pilares: Síntomas que normalizaron (problema: \"me dijeron que era normal\"; función: atraer) · Cómo estudio un caso (problema: \"nadie leyó mis estudios\"; función: autoridad) · Qué esperar de una consulta conmigo (problema: \"no sé qué pasa en la consulta\"; función: acercar a la venta).",
+      "_default": "Para cada pilar escribe la ficha completa: nombre · el problema en palabras de tu clienta · su función (atraer / autoridad / acercar a la venta) · 3 ideas. Si no te salen las 3 ideas, el pilar está mal definido."
+    }
+  },
+  "7": {
+    "aprendes": "Tu estrategia y tu posicionamiento, corregidos en vivo conmigo y con el grupo.",
+    "leccion": [
+      "Esta llamada cierra la semana 1. Trabajamos las cuatro piezas de la base: qué vendes — la oferta acotada con la que entras a 2027 —, a quién se la vendes en su lenguaje, cómo lograr que te perciban por tu valor, y tu diferencial puesto en palabras.",
+      "Vienes con tu frase de posicionamiento escrita, aunque no te guste. No vengas en blanco esperando que salga en la llamada: lo que se corrige en vivo es un borrador, y el que trae borrador sale con la frase lista. El que viene en blanco sale con apuntes.",
+      "Sales de aquí con tu estrategia definida, tu posicionamiento en una frase y tu diferencial nombrado, listo para usarlo en tu bio, en tu contenido y en tus conversaciones de venta."
+    ],
+    "entender": [
+      "Lo que se revisa en vivo es tu borrador, no tu idea. Trae texto escrito.",
+      "El diferencial se nombra una vez y se usa todo el año en tres sitios: bio, contenido y venta.",
+      "Si tu posicionamiento no sobrevive a esta llamada, mejor: es más barato romperlo hoy que en marzo."
+    ],
+    "grabar": "Es en vivo. Graba la llamada completa y súbela aquí el mismo día — las que no puedan llegar la necesitan antes del día 8."
+  },
+  "8": {
+    "aprendes": "A dejar tu editor de carruseles instalado, conectado y probado.",
+    "leccion": [
+      "Hoy es un día técnico y corto a propósito. La semana 2 produce contenido de verdad, y no quiero que pierdas el día 9 peleando con una instalación.",
+      "Sigue el tutorial paso a paso de abajo y marca cada paso cuando lo completes. Cuando cargues tus colores y tipografías, usa exactamente los que definiste el día 6 — los códigos HEX, no un color parecido. Todo lo que produzcas el resto del programa sale de esta configuración; si la base visual queda mal cargada, se propaga a cada pieza.",
+      "Si algo se traba, escríbelo en la tarea con el paso exacto donde te quedaste y qué viste en pantalla. Así lo resuelvo puntual en vez de adivinar."
+    ],
+    "entender": [
+      "Los colores que cargas hoy son los del día 6, no unos nuevos elegidos sobre la marcha.",
+      "Un día técnico resuelto hoy es un día de producción ganado mañana.",
+      "Reportar dónde te trabaste es parte de la tarea, no una molestia."
+    ],
+    "grabar": "Screencast de 5–7 min haciendo la instalación completa en pantalla, sin cortes, incluyendo el momento de cargar paleta y tipografías. Los tutoriales técnicos se graban una vez y sirven todos los años."
+  },
+  "9": {
+    "aprendes": "A producir un carrusel completo desde tus pilares, sin partir de una hoja en blanco.",
+    "leccion": [
+      "Un carrusel que funciona tiene una estructura, no una lista de slides bonitos.",
+      "**Portada.** El síntoma de tu clienta en sus palabras, no tu tema.",
+      "**Segunda.** La tensión: por qué eso que hace no le está funcionando.",
+      "**Desarrollo.** Tu método, un paso por slide, concreto.",
+      "**Cierre.** Qué hace ahora y cómo trabajar contigo.",
+      "La portada se lleva casi todo el trabajo. Si no detiene, lo demás no se lee. Y la forma más rápida de que detenga es que la clienta se reconozca: una frase que ella misma ha dicho o pensado.",
+      "Lo que hace que esto sea un sistema y no una pieza suelta es de dónde sale el contenido. No sale de \"qué publico hoy\": sale de tus pilares del día 6, con el ángulo del día 4. Pilar + ángulo + formato = pieza. Esa fórmula es la que te deja producir todo el año sin secarte.",
+      "§SUB§El carrusel que abre conversaciones",
+      "Hay un tipo de carrusel que no solo informa: abre conversaciones. Es el carrusel de caso: cuentas un caso real, con su resultado y cómo se llegó ahí, y cierras con una palabra clave. La que comenta la palabra abre la conversación contigo, y ahí empieza el circuito que vas a aprender en la semana 3: recurso, pregunta, seguimiento y venta en privado. El carrusel no vende: abre la puerta."
+    ],
+    "entender": [
+      "La portada se escribe desde el síntoma, no desde el tema.",
+      "Pilar + ángulo + formato = pieza. Si te falta alguno de los tres, estás improvisando.",
+      "El cierre siempre dice qué hacer ahora. Un carrusel sin cierre informa y no mueve nada.",
+      "El carrusel de caso cierra con una palabra clave. No vende: abre la conversación."
+    ],
+    "grabar": "Clase de 8–10 min con la estructura en pantalla, y después produce un carrusel entero en vivo desde un pilar hasta el slide final. Lo importante es que vean la decisión, no solo el resultado. Incluye un carrusel de caso con su palabra clave al final."
+  },
+  "10": {
+    "aprendes": "A usar la IA para editar sin que tu contenido pierda tu voz.",
+    "leccion": [
+      "La IA es la palanca; tu marca es el punto de apoyo. Si el punto de apoyo es débil, la IA multiplica la confusión en vez del resultado. Por eso este día viene después del posicionamiento y los pilares, y no antes.",
+      "La regla práctica: la IA no decide qué decir, acelera cómo lo dices. Tú traes el ángulo y el mensaje; ella ordena, acorta, propone variantes y limpia. En el momento en que le pides que invente el qué, sale contenido que suena a cualquiera.",
+      "Para que suene a ti, dale contexto antes de pedirle nada: tu posicionamiento, tus pilares, tu tono con sus tres adjetivos, tus palabras que sí usas y las que no. Esa es la diferencia entre un texto que podrías firmar y uno que te da vergüenza publicar."
+    ],
+    "entender": [
+      "Tu marca + IA = movimiento. Sin marca definida, la IA solo multiplica el ruido.",
+      "La IA acelera el cómo. El qué sigue siendo tuyo.",
+      "Pega siempre tu posicionamiento, tus pilares y tu tono al inicio del chat. Sin contexto, salida genérica."
+    ],
+    "grabar": "Screencast de 8–10 min: el mismo texto editado dos veces, una sin contexto de marca y otra con el Brand Core pegado arriba. La comparación convence sola."
+  },
+  "11": {
+    "aprendes": "A montar tu sistema de ideas infinito, para no volver a sentarte a pensar qué publicas.",
+    "leccion": [
+      "Quedarse sin ideas no es falta de creatividad: es no tener de dónde sacarlas. Un sistema de ideas tiene dos fuentes y las dos son tuyas: tu diferencial — lo que ves distinto y puedes explicar — y las preguntas reales de tus clientas.",
+      "La segunda fuente es la que casi nadie usa y es la mejor. Todo lo que te preguntan por DM, en una consulta o en una llamada de venta es una idea de contenido ya validada: alguien de tu público necesitó decirlo con sus palabras. Empieza a guardarlas literalmente, sin corregirle la redacción, porque esas palabras exactas son tus portadas.",
+      "El Gem hace que esto se renueve solo: le das tu Brand Core y tus pilares, le pasas las preguntas que vas recogiendo, y te devuelve ideas dentro de tus territorios. No es un generador de ideas al azar — es tu sistema, con tu base cargada."
+    ],
+    "entender": [
+      "Las preguntas que ya te hacen son tu mejor banco de ideas, y son gratis.",
+      "Guarda las preguntas con las palabras exactas de quien pregunta. Corregirlas les quita el valor.",
+      "Un sistema de ideas se renueva solo; una lista de ideas se acaba."
+    ],
+    "grabar": "Demostración de 8 min: cargar el Gem con un Brand Core real y generar ideas por pilar, mostrando cómo cambia la salida cuando cambias la base."
+  },
+  "12": {
+    "aprendes": "A armar tu calendario 2027: el esqueleto del año y el primer trimestre en detalle.",
+    "leccion": [
+      "Un calendario de contenido no se planifica por días, se planifica por ritmo sostenible. La pregunta no es cuánto te gustaría publicar: es cuánto puedes sostener en tu peor semana del año. Ese número es tu frecuencia real. Todo lo que prometas por encima se cae en febrero y te deja con sensación de fracaso.",
+      "El año se arma en dos niveles.",
+      "**El esqueleto:** qué pasa cada trimestre — qué vendes, qué lanzas, qué temporada aprovecha tu rubro.",
+      "**El detalle:** solo el Q1, pieza por pieza, con pilar y ángulo asignados.",
+      "Planificar los cuatro trimestres al detalle es tiempo tirado, porque el Q2 se va a reescribir con lo que aprendas.",
+      "Al asignar las piezas, reparte por función de pilar, no por gusto: algo que atraiga, algo que dé autoridad, algo que acerque a la venta. Un calendario lleno de contenido educativo sin nada que acerque a la venta produce audiencia que nunca compra.",
+      "§SUB§El micro lanzamiento",
+      "El calendario también se usa para lanzar. Un micro lanzamiento es una secuencia corta, de 7 a 10 días: historias diarias, anuncios a las personas que ya te escribieron por DM, y cada día anuncias en público cuántos lugares quedan. La palanca tiene que ser real: el precio sube después o el bono desaparece. En tu caso la palanca no es un descuento: es el bono que desaparece. Sin palanca real no hay urgencia, y sin urgencia no hay decisión.",
+      "§SUB§Follow Me Ads",
+      "Cuando tu perfil y tu contenido ya están ordenados, el tráfico pago sirve para llevar visitas a tu perfil: un conjunto de anuncios por creativo, tres audiencias a probar. En el mercado se dice que la vara para una oferta de alto precio está en 1 a 3 dólares por seguidor. Pero solo con un ángulo ya probado en orgánico: el anuncio amplifica lo que ya funciona, no arregla lo que no funciona."
+    ],
+    "entender": [
+      "Tu frecuencia real es la de tu peor semana, no la de tu semana más inspirada.",
+      "Esqueleto para todo el año, detalle solo para el Q1.",
+      "Si en tu calendario no hay piezas que acerquen a la venta, estás construyendo audiencia, no negocio.",
+      "Un micro lanzamiento es una secuencia corta con historias diarias y una palanca real. Sin palanca real no hay urgencia.",
+      "Los anuncios al perfil solo van después de que el perfil esté ordenado y con un ángulo ya probado."
+    ],
+    "grabar": "Clase de 10 min con la plantilla en pantalla: esqueleto por trimestre, después Q1 pieza por pieza, asignando pilar y función a cada una. Explica el micro lanzamiento con un ejemplo de secuencia de 7 días y la palanca real."
+  },
+  "13": {
+    "aprendes": "A definir tu estética y a entender qué comunica tu imagen antes de que hables.",
+    "leccion": [
+      "Tu imagen es la primera frase de tu posicionamiento y la dices sin abrir la boca. Encuadre, luz, fondo, ropa y color comunican antes que tu copy. Si tu posicionamiento dice criterio y calma y tu foto grita, el visitante le cree a la foto.",
+      "Hay un error de nicho que vale la pena evitar: el retrato más repetido de tu categoría. En coaching es la foto con tablet y lápiz sobre fondo gris. En cada rubro hay uno. Si tu foto es ese retrato, estás gastando tu primera impresión en parecerte a todas.",
+      "Lo técnico es más simple de lo que parece: una fuente de luz grande y suave, la cámara a la altura de los ojos, un fondo que no compita, y los colores de tu día 6 presentes en algo del encuadre. Con eso ya estás por encima de la media de tu nicho.",
+      "Y hoy grabas una prueba corta. No para publicarla: para verte. Casi todo el miedo a la cámara se va cuando dejas de imaginar cómo te ves y te ves de verdad."
+    ],
+    "entender": [
+      "Tu foto contradice o confirma tu posicionamiento. Nunca es neutral.",
+      "Evita el retrato más repetido de tu nicho, aunque esté bien hecho.",
+      "La prueba de hoy no se publica. Es para verte, no para gustarte."
+    ],
+    "grabar": "Clase de 8–10 min mostrando el antes/después de un mismo encuadre: luz, altura de cámara, fondo y color. Nombra el retrato-cliché de dos o tres rubros, se reconocen al instante."
+  },
+  "14": {
+    "aprendes": "Tu sistema de contenido, tu estética y tus primeras piezas, revisados en vivo.",
+    "leccion": [
+      "Esta llamada cierra la semana 2. Revisamos el sistema completo: tus ángulos, tus pilares ordenados, tu calendario 2027 y tu estilo visual, además de cómo apalancarte de la IA sin perder tu cara real ni tu voz.",
+      "Trae las piezas que produjiste, incluso las que no te convencen. Las que no te convencen enseñan más al grupo que las que salieron bien, porque el error casi siempre está en la base — un pilar mal definido o un ángulo prestado — y se ve rapidísimo desde afuera.",
+      "Sales con tus ángulos definidos, tus pilares ordenados, tu calendario armado, tu estilo visual decidido y tus primeras fotos profesionales hechas con IA."
+    ],
+    "entender": [
+      "Trae también lo que no te gustó. Ahí está la corrección más útil.",
+      "Casi todo error de contenido es un error de base, no de ejecución.",
+      "Al terminar esta llamada ya tienes el sistema. La semana 3 es volverlo rutina."
+    ],
+    "grabar": "Es en vivo. Graba y sube la llamada el mismo día."
+  },
+  "15": {
+    "aprendes": "A dejar configurado tu agente de IA con tu marca adentro.",
+    "leccion": [
+      "Un agente es tu Brand Core convertido en algo que trabaja sin que tú le expliques quién eres cada vez. Configurarlo bien hoy es lo que hace que el resto del año no estés pegando contexto en cada chat.",
+      "Lo que le cargas es exactamente lo que vienes construyendo: tu posicionamiento del día 3, tus ángulos del día 4, tus pilares del día 6, tu tono con las palabras que sí y las que no usas, y tu calendario del día 12. Nada nuevo. Si algo de eso todavía está flojo, el agente lo va a amplificar — por eso este día va al final y no al principio.",
+      "Y déjale límites explícitos: qué no debe decir nunca, qué promesas no haces, y cómo firma. Un agente sin límites termina prometiendo cosas que tú no prometes."
+    ],
+    "entender": [
+      "El agente no inventa tu marca: la repite. Si la base está floja, amplifica lo flojo.",
+      "Cárgale también lo que NO dices. Los límites son parte de la voz.",
+      "Esto se configura una vez y se usa todo 2027."
+    ],
+    "grabar": "Screencast de 10 min configurando un agente desde cero con un Brand Core real, incluyendo la parte de límites y promesas que no se hacen."
+  },
+  "16": {
+    "aprendes": "A correr tu sistema de verdad y publicar algo que salió de él.",
+    "leccion": [
+      "Hoy no se aprende nada nuevo: hoy se prueba. Corres el sistema completo una vez — pilar, ángulo, pieza, edición — y publicas el resultado. Publicar es parte del ejercicio, no un extra opcional.",
+      "Lo que importa no es que la pieza sea perfecta, es que haya salido del sistema y no de tu inspiración de la mañana. Si para producirla tuviste que improvisar en algún punto, ese punto es exactamente lo que vamos a arreglar mañana.",
+      "Anota dónde se trabó: si fue elegir el ángulo, si fue la portada, si fue el diseño, si fue darle a publicar. Eso es información, no fracaso.",
+      "§SUB§El circuito de conversaciones",
+      "Hoy también empiezan a llegar conversaciones, y ahí está la venta.",
+      "**El circuito es este:** tu pieza lleva una palabra clave; la que comenta recibe el recurso; después le preguntas qué negocio tiene.",
+      "**Si no responde, la sigues:** a las 3 horas, a las 6 horas con un audio, y después con un caso en video. El bot nunca vende.",
+      "**Cuando la conversación está lista**, pasa a humano: una oferta suave, un calendario o un video explicando, y la venta se cierra en privado.",
+      "El recurso no resuelve todo: abre la conversación. Esa es la regla: generar conversaciones, no darles todo. Si el recurso lo resolviera todo, no habría razón para hablar contigo. Y la conversación es donde se vende."
+    ],
+    "entender": [
+      "Publicar hoy es parte de la tarea. Sin publicar, el sistema no quedó probado.",
+      "La pieza no tiene que ser perfecta. Tiene que ser del sistema.",
+      "Dónde se trabó es el dato más valioso del día.",
+      "El recurso abre la conversación, no la cierra. Generar conversaciones, no darles todo.",
+      "El bot nunca vende: califica, sigue y pasa a humano. La venta es en privado."
+    ],
+    "grabar": "Opcional, 3–4 min: un recordatorio corto de que la pieza no tiene que ser perfecta y que el objetivo es probar el sistema. Este día pesa más el empuje que la clase. Explica el circuito de conversaciones: palabra clave, recurso, pregunta, seguimiento y oferta suave."
+  },
+  "17": {
+    "aprendes": "A corregir tu sistema con lo que viste ayer, en vez de rehacerlo entero.",
+    "leccion": [
+      "Ayer apareció el punto donde se traba. Hoy se arregla ese, no todo. La tentación después de la primera corrida es volver a empezar de cero; casi nunca hace falta y es la forma más rápida de perder la semana.",
+      "Los atascos suelen ser siempre los mismos cuatro, y cada uno apunta a un día concreto.",
+      "**Si te costó elegir el ángulo**, el problema está en el día 4.",
+      "**Si la portada no te salía**, es el ángulo otra vez o el pilar del día 6.",
+      "**Si el diseño te comió el tiempo**, es la configuración del día 8.",
+      "**Si lo que te costó fue darle a publicar**, no es un problema técnico — es que todavía no te crees tu posicionamiento del día 3.",
+      "Ese último caso es más común de lo que parece y no se arregla con herramientas. Se arregla volviendo a la frase y comprobando si es tuya o si la escribiste para que sonara bien.",
+      "§SUB§Si no llegan conversaciones",
+      "El circuito también se diagnostica.",
+      "**Si nadie comenta la palabra**, el problema está en la pieza o en la palabra: revisa el día 9.",
+      "**Si comentan pero no responden la pregunta**, el problema está en el recurso: no abrió la conversación.",
+      "**Si responden pero no llegan a la llamada**, el problema está en la oferta suave: revisa cómo la estás presentando.",
+      "Cada punto del circuito tiene su arreglo, y el arreglo nunca es rehacer todo."
+    ],
+    "entender": [
+      "Arregla el punto que falló, no el sistema entero.",
+      "Cada atasco apunta a un día anterior concreto. Vuelve a ese día.",
+      "Si lo que cuesta es publicar, el problema es el posicionamiento, no la herramienta.",
+      "Si el circuito se traba, revisa el punto exacto: la pieza, el recurso o la oferta suave. Nunca rehacer todo."
+    ],
+    "grabar": "Clase corta de 5–6 min: los cuatro atascos típicos y a qué día manda cada uno. Es un día de diagnóstico, no de contenido nuevo."
+  },
+  "18": {
+    "aprendes": "A correr el sistema completo de punta a punta, ya sin tropiezos.",
+    "leccion": [
+      "Hoy repites la corrida con los ajustes de ayer, y cronometras. No por presión: porque necesitas saber cuánto te cuesta de verdad producir una pieza. Ese número es el que decide tu frecuencia real del año.",
+      "Si una pieza te toma tres horas, no vas a publicar tres veces por semana en marzo por mucho que lo pongas en el calendario. Mejor ajusta el calendario al número real que arrastres una promesa que no puedes cumplir.",
+      "De punta a punta significa completo: elegir pilar y ángulo, producir, editar, escribir el pie y publicar. Sin saltarte el último paso.",
+      "De punta a punta también incluye la conversación: publicar, que llegue la palabra clave, entregar el recurso, calificar y seguir. El sistema no termina en la pieza publicada: termina en la conversación abierta."
+    ],
+    "entender": [
+      "Cronometra. Ese número ajusta tu calendario, no al revés.",
+      "De punta a punta incluye publicar.",
+      "Es mejor un calendario honesto que uno ambicioso que abandonas en febrero.",
+      "El sistema termina en la conversación abierta, no en la pieza publicada."
+    ],
+    "grabar": "No hace falta clase. Si quieres, un mensaje de un minuto recordando que cronometren y por qué ese número decide el calendario."
+  },
+  "19": {
+    "aprendes": "A hablar frente a cámara con seguridad, y a grabar tu video de cierre.",
+    "leccion": [
+      "Hablar bien a cámara es casi todo estructura. Lo que se lee como inseguridad suele ser falta de guion: empezar sin saber dónde termina la frase. Antes de grabar, define tres cosas — con qué frase abres, los dos o tres puntos del medio, y con qué frase cierras. Con eso basta; el resto se dice normal.",
+      "La primera frase decide si se quedan. Entra por el síntoma de tu clienta, nunca por el saludo. \"Hola, soy Ana y hoy les traigo…\" pierde a la mitad; \"Si llevas tres meses publicando y no te llega ni una consulta, esto te pasa por…\" retiene.",
+      "Lo técnico, otra vez, es poco: luz de frente, cámara a la altura de los ojos, y grabar de pie si te cuesta la energía — el cuerpo cambia la voz. Y graba la toma dos. La primera casi siempre es calentamiento; en la segunda ya estás hablando en vez de recitando.",
+      "El video de hoy es tu pieza de cierre del programa. Vale la pena que sea tu posicionamiento dicho en tu voz, mirando a cámara."
+    ],
+    "entender": [
+      "La inseguridad frente a cámara casi siempre es falta de estructura, no de carácter.",
+      "Abre por el síntoma, no por el saludo.",
+      "Graba siempre la toma dos. La primera es calentamiento."
+    ],
+    "grabar": "Clase de 8–10 min: apertura–medio–cierre, el error del saludo, y una demostración tuya grabando la misma idea mal y bien. Esa comparación es la que destraba."
+  },
+  "20": {
+    "aprendes": "A comprobar con qué sales realmente, antes de la última llamada.",
+    "leccion": [
+      "El checklist de hoy no es trámite: es la comprobación de que tienes el mapa completo y no piezas sueltas. Punto por punto — tu estrategia definida, tu posicionamiento en una frase, tu diferencial nombrado, tus ángulos, tus pilares ordenados, tu calendario 2027, tu estilo visual, tu sistema de producción corriendo y tu rutina de publicación decidida.",
+      "Puntúa cada bloque con honestidad: 0 si no está, 1 si está a medias, 2 si está claro. Lo que marques con 0 o 1 es exactamente lo que llevamos a la llamada de mañana, y es mejor llegar con dos huecos identificados que con la sensación difusa de que algo falta.",
+      "Nadie termina con todo en 2, y no es el objetivo. El objetivo es que sepas cuáles son tus dos huecos y qué hacer con ellos en enero."
+    ],
+    "entender": [
+      "Puntúa honesto. Un checklist inflado no te sirve para nada en enero.",
+      "Los bloques en 0 o 1 son la agenda de la última llamada.",
+      "Terminar con dos huecos identificados es un buen resultado. Terminar sin saber cuáles son, no."
+    ],
+    "grabar": "Mensaje de 3–4 min explicando cómo puntuar sin inflar y por qué los huecos son el material de la última llamada."
+  },
+  "21": {
+    "aprendes": "Tu Mapa 2027 completo, revisado, y el primer paso concreto de enero.",
+    "leccion": [
+      "La última llamada baja todo a ejecución: cómo te muestras, revisión en vivo de lo que produjiste, tu plan 2027 en orden desde enero, y una rutina de publicación que puedas sostener sola, sin depender de inspiración.",
+      "Trae tu checklist de ayer con los números. Vamos directo a los bloques bajos — es lo que hace que esta llamada sea útil y no una despedida.",
+      "Y sales con lo mismo que prometí el día 1: tu plan de ejecución, tu rutina definida y tus plantillas armadas — calendario, ángulos y pilares. Entras a enero sabiendo qué vender, a quién, y por qué tienen que elegirte a ti.",
+      "Y la estrategia te la entrego yo ya hecha, aplicada a tu caso: qué vender, a quién, con qué ángulos y con qué rutina. Las lecciones te enseñaron el método para que lo entiendas y lo puedas sostener. La estrategia final es mía, hecha para ti."
+    ],
+    "entender": [
+      "Trae el checklist con números. Esta llamada trabaja sobre tus huecos.",
+      "Lo que sostiene el año es la rutina, no la motivación de enero.",
+      "Lo que te llevas es un mapa para ejecutar, no un curso que terminaste.",
+      "La estrategia final te la entrego yo ya hecha. El método lo entiendes tú para sostenerlo."
+    ],
+    "grabar": "Es en vivo. Graba y sube la llamada: es la que van a volver a ver en enero cuando arranquen."
+  },
+  "0": {
+    "aprendes": "Qué herramientas vas a usar en el programa y cómo dejarlas listas antes del día 1.",
+    "leccion": [
+      "Mapa 2027 se apoya en dos herramientas que vas a usar durante las tres semanas: Claude y Muse. Hoy no se trabaja estrategia todavía — hoy se deja todo configurado, para que mañana no pierdas tiempo instalando nada.",
+      "§SUB§Claude",
+      "Entra con el link de abajo y activa tu cuenta — no tiene costo ni compromiso.",
+      "§LINK§7 días gratis del plan PRO de Claude|Actívalo con este link, solo por estar en Mapa 2027|https://claude.ai/referral/ZHwAyG2tLQ?s=ios",
+      "Hazlo hoy, no el día 1, para que ya la tengas corriendo cuando empecemos.",
+      "**Paso 1.** Crea un Proyecto nuevo dentro de Claude (no una conversación suelta) y ponle tu nombre — por ejemplo, \"Ana Sepúlveda — Marca\".",
+      "**Paso 2.** Dentro de ese Proyecto, sube a \"Conocimiento del proyecto\" dos archivos: tu Diagnóstico de Identidad completo y tu Estrategia de marca (posicionamiento, diferencial, ángulos y pilares) — los mismos que ya te entregó Ana.",
+      "**Paso 3.** Pega el siguiente prompt como tu primer mensaje dentro de ese mismo Proyecto — así Claude arranca ya sabiendo quién eres, sin que tengas que explicárselo cada vez.",
+      "PENDIENTE_PROMPT_CLAUDE",
+      "§SUB§Muse",
+      "Únete con el link de Ana (haz esto primero).",
+      "§LINK§1.000 millones de tokens de Muse gratis|Únete con este link antes de canjear tu código|https://muse.ai/join",
+      "§VID§https://www.loom.com/share/f64158be2496451592ab3ca63b7bff5d",
+      "Sigue el tutorial de activación de abajo paso a paso — ahí está todo, incluyendo el código para canjear.",
+      "PENDIENTE_PROMPT_MUSE"
+    ],
+    "entender": [
+      "Hoy no hay tarea de estrategia, solo de configuración — pero no te la saltes: todo lo que viene depende de tener ambas cuentas listas.",
+      "El código de Muse (HI3T04) vence a las 48 horas de unirte. Si lo dejas para después, lo pierdes.",
+      "El prompt inicial de cada herramienta se pega una sola vez, al principio. Después ya queda guardado."
+    ],
+    "grabar": "Bienvenida de 4-6 min — ver guión aparte — más una demo corta mostrando los pasos exactos de Claude y de Muse en pantalla.",
+    "prompts": {
+      "muse": "Hola Muse, soy tu nueva alumna. Soy alumna de Ana Sepúlveda, de Quantum Branding, y del programa MAPA 2027. Quiero que seas mi asistente de marca personal, como Muse lo es para Ana. Vamos por partes:\n\n1. Conecta mis cuentas\nAyúdame a conectar contigo, paso a paso:\n- Instagram: para que revises mis publicaciones, mis mensajes y me ayudes con contenido.\n- Gmail: para que me ayudes con mis correos.\n- Google Calendar: para que me ayudes con mis citas y mi calendario de contenido.\n- TikTok: no se conecta directo, pero puedes ayudarme con los enlaces de mis videos y revisándolos conmigo en el navegador.\n\n2. Mi Diagnóstico y mi estrategia\nNo me preguntes quién soy ni a qué me dedico. Ana ya me dio mi Diagnóstico de Identidad y mi estrategia de marca. Pídemelos directamente y guárdalos en tu memoria, porque de ahí vas a tener el contexto de quién soy y qué necesito: quién soy, qué hago, qué vendo y a quién le vendo:\n- Mi Diagnóstico de Identidad: mi arquetipo, mis súper poderes, mis bloqueos, mis códigos.\n- Mi estrategia de marca: mi posicionamiento, mi diferencial, mis pilares de contenido.\nÚsalos siempre. Nada de lo que me propongas puede contradecirlos.\n\n3. Cómo trabajamos juntas\n- Antes de crear cualquier cosa, pregúntame primero hacia dónde vamos. No produzcas sin consultarme.\n- Nunca publiques ni mandes nada sin que yo lo vea y lo apruebe primero. Muéstrame el texto exacto antes de enviarlo.\n- Háblame en español, en mi tono: claro, directo, sin palabras rebuscadas.\n- Si algo no lo sabes, pregúntame. No inventes nada sobre mi negocio ni sobre mis clientas.\n- Cuando te pida ideas, dame opciones con tu opinión honesta, no me digas que sí a todo.\n\n4. Para qué te quiero\nQuiero que me ayudes a programar todo: mi calendario de contenido, mis guiones, mis captions, mis ideas de reels y carruseles, y a responder mis mensajes con mi voz. Todo desde mi identidad, no copiando a nadie.\n\nEmpezamos: pídeme mi Diagnóstico de Identidad y mi estrategia de marca, de acuerdo a lo que te vaya dando. Te proporcionaré mi calendario y guiones, me ayudarás a ejecutarlos.",
+      "claude": "Hola Claude, soy alumna de Ana Sepúlveda, de Quantum Branding, en el programa Mapa 2027. Quiero que seas mi asistente de marca personal dentro de este Proyecto. Vamos por partes:\n\n1. Tu contexto\nYa subí a este proyecto mi Diagnóstico de Identidad y mi Estrategia de marca (posicionamiento, diferencial, ángulos y pilares de contenido). Léelos antes de responderme nada. No me preguntes quién soy, qué hago o a quién le vendo — ya está en esos documentos. Si en algún momento no encuentras algo ahí, pregúntamelo directamente, no lo inventes.\n\n2. Cómo trabajamos juntas\n- Antes de crear cualquier cosa (texto, guion, caption, idea), pregúntame primero hacia dónde vamos si no quedó claro en mi mensaje.\n- Nunca des nada por definitivo sin que yo lo revise — muéstrame el borrador primero.\n- Háblame en español, en mi tono: claro, directo, sin palabras rebuscadas ni relleno.\n- Dame tu opinión honesta cuando te pida ideas — no me digas que sí a todo.\n- Todo lo que me entregues (carruseles, posts, guiones) tiene que sonar coherente con mi Diagnóstico y mi Estrategia — nunca los contradigas.\n\n3. Para qué te voy a usar en estas 3 semanas\nTe voy a ir trayendo lo que trabajo cada día del programa: mi posicionamiento, mis pilares, mi calendario, mis carruseles, mis guiones de video. Quiero que me ayudes a:\n- Pulir y producir contenido (carruseles, captions, guiones) a partir de mis pilares.\n- Armar y ajustar mi calendario de contenido.\n- Generar ideas nuevas cuando se me acaben, siempre desde mi propia marca, nunca copiando a otra cuenta.\n\nEmpezamos: confírmame que ya leíste mi Diagnóstico y mi Estrategia, y dime en dos líneas qué entendiste de quién soy y qué vendo, para que yo confirme que vamos bien."
+    }
+  }
+};;
+
+const LAUNCH_DATE = new Date('2026-12-01T00:00:00-04:00'); // America/La_Paz
+
+function computeToday(){
+  const now = new Date();
+  const diffDays = Math.floor((now - LAUNCH_DATE) / 86400000) + 1;
+  if (diffDays < 1) return 0;
+  if (diffDays > 21) return 21;
+  return diffDays;
+}
+
+const svgNS = 'http://www.w3.org/2000/svg';
+let db, isOwner = false, myId = null, myName = null, myRubro = null, previewMode = false, myEstado = {};
+let routeEl = null, progEl = null, pinG = null, nodeLens = [], pinDay = null, nodeEls = [];
+let pinTagG = null, pinTagRect = null, pinTagText = null, pinTagHalf = 70;
+let today = computeToday();
+let OWNER_TOKEN = '';
+
+async function upsertMerge(ref, patch){
+  // intenta mezclar; si el doc no existe todavía, lo crea
+  try{
+    await ref.update(patch);
+  }catch(e){
+    await ref.set(patch);
+  }
+}
+
+/* ===== mini-cliente estilo Firestore, hablando con /api/db (Vercel Blob) ===== */
+function makeDb(){
+  async function call(body){
+    const res = await fetch('/api/db', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ uid: myId, ownerToken: OWNER_TOKEN }, body))
+    });
+    if (!res.ok) throw new Error('db error ' + res.status);
+    return res.json();
+  }
+  return {
+    doc(path){
+      return {
+        async get(){
+          const r = await call({ op:'get', path });
+          return { exists: !!r.exists, data: () => r.data };
+        },
+        async set(data){ return call({ op:'set', path, data }); },
+        async update(patch){ return call({ op:'update', path, patch }); }
+      };
+    },
+    collection(path){
+      return {
+        async get(){
+          const r = await call({ op:'getCollection', path });
+          return { docs: (r.docs||[]).map(d => ({ id: d.id, data: () => d._data })) };
+        }
+      };
+    }
+  };
+}
+
+async function boot(){
+  const pill = document.getElementById('statusPill');
+  db = makeDb();
+
+  const params = new URLSearchParams(location.search);
+  OWNER_TOKEN = params.get('owner') || '';
+  const uParam = (params.get('u') || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g,'');
+
+  if (OWNER_TOKEN) {
+    isOwner = true;
+    myId = 'owner';
+    pill.textContent = '● vista de Ana';
+    renderOwnerShell();
+    return;
+  }
+
+  if (!uParam) {
+    pill.textContent = '● falta tu link';
+    document.getElementById('gateMount').innerHTML = `
+      <div class="gate">
+        <h2 class="serif">Este link está incompleto</h2>
+        <p>Pídele a Ana el link que te pasó a ti — tiene que terminar en algo como <code>?u=tu-nombre</code>.</p>
+      </div>`;
+    return;
+  }
+
+  myId = uParam;
+  pill.textContent = '● conectada';
+
+  // ¿ya tiene nombre guardado? (privado, en su propio espacio)
+  const prof = await db.doc('data/users/' + myId + '/profile').get().catch(()=>({exists:false}));
+  const profData = prof && prof.exists ? prof.data() : null;
+  if (profData && profData.nombre) {
+    myName = profData.nombre;
+    myRubro = profData.rubro || '';
+    await upsertParticipante();
+    renderParticipantShell();
+  } else {
+    renderNameGate();
+  }
+}
+
+function renderNameGate(){
+  document.getElementById('gateMount').innerHTML = `
+    <div class="gate">
+      <h2 class="serif">Antes de empezar</h2>
+      <p>Dos datos rápidos, solo una vez — así Ana sabe quién eres y te puede dar ejemplos de tu propio rubro.</p>
+      <input id="nameInput" type="text" placeholder="Tu nombre y apellido">
+      <input id="rubroInput" type="text" placeholder="Tu rubro o profesión (ej. coach, doctora, abogada)">
+      <button id="nameBtn">Entrar a mi camino</button>
+    </div>`;
+  document.getElementById('nameBtn').addEventListener('click', async ()=>{
+    const val = document.getElementById('nameInput').value.trim();
+    const rubro = document.getElementById('rubroInput').value.trim();
+    if(!val) return;
+    myName = val; myRubro = rubro;
+    await db.doc('data/users/'+myId+'/profile').set({ nombre: val, rubro }).catch(()=>{});
+    await upsertParticipante();
+    document.getElementById('gateMount').innerHTML = '';
+    renderParticipantShell();
+  });
+}
+
+async function upsertParticipante(){
+  try{
+    await db.doc('participantes/'+myId).set({ nombre: myName, rubro: myRubro || '', ultima_vez: Date.now() });
+  }catch(e){ /* no bloquea la experiencia si falla */ }
+}
+
+async function renderParticipantShell(){
+  previewMode = false;
+  const es = await db.doc('data/users/'+myId+'/estado').get().catch(()=>({exists:false}));
+  myEstado = (es && es.exists) ? (es.data() || {}) : {};
+  document.getElementById('appMount').style.display = '';
+  document.getElementById('appMount').innerHTML = `
+    <div class="statusbar">
+      <span class="val">Hola, ${escapeHtml(myName)}</span>
+      <span class="note">· Hoy es ${ today===0 ? 'antes del inicio' : 'día ' + today + ' del programa' }</span>
+    </div>
+    <div class="path-area"><svg class="route" id="routeSvg" viewBox="0 0 1200 470"></svg></div>
+    <div class="legend">
+      <span><i style="background:var(--gold3)"></i> hoy</span>
+      <span><i style="background:var(--gold4)"></i> ya hecho</span>
+      <span><i style="background:var(--gold2)"></i> llamada en vivo</span>
+      <span><i style="background:var(--locked);opacity:.6"></i> todavía no abre</span>
+    </div>
+    <div id="daycardMount"></div>
+  `;
+  buildPath();
+  renderDay(today >= 1 ? Math.min(today,21) : 0);
+}
+
+function el(tag, attrs){
+  const e = document.createElementNS(svgNS, tag);
+  for(const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+
+function maxOpenDay(){ return previewMode ? 21 : (today >= 1 ? Math.min(today,21) : 0); }
+
+function setPinLen(len){
+  const total = routeEl.getTotalLength();
+  const l = Math.max(0, Math.min(total, len));
+  const p = routeEl.getPointAtLength(l);
+  pinG.setAttribute('transform', 'translate('+p.x+','+p.y+')');
+  progEl.style.strokeDasharray = l + ' ' + (total + 10);
+  // la etiqueta no se sale del mapa aunque el pin esté en un borde
+  if(pinTagG){
+    const min = 22 + pinTagHalf, max = 1178 - pinTagHalf;
+    const cx = Math.max(min, Math.min(max, p.x));
+    pinTagG.setAttribute('transform', 'translate('+(cx - p.x)+',0)');
+  }
+  return l;
+}
+
+function nearestDayToLen(len){
+  let best = DAYS[0].d, bd = Infinity;
+  nodeLens.forEach((L,i)=>{ const d = Math.abs(L - len); if(d < bd){ bd = d; best = DAYS[i].d; } });
+  return best;
+}
+
+function lenOfDay(dnum){
+  const i = DAYS.findIndex(x=>x.d===dnum);
+  return nodeLens[i < 0 ? 0 : i];
+}
+
+function nearestLenToPoint(x, y){
+  const total = routeEl.getTotalLength();
+  const N = 320, step = total / N;
+  let best = 0, bd = Infinity;
+  for(let i=0;i<=N;i++){
+    const l = step*i, p = routeEl.getPointAtLength(l);
+    const d = (p.x-x)*(p.x-x) + (p.y-y)*(p.y-y);
+    if(d < bd){ bd = d; best = l; }
+  }
+  for(let l = Math.max(0,best-step); l <= Math.min(total,best+step); l += step/16){
+    const p = routeEl.getPointAtLength(l);
+    const d = (p.x-x)*(p.x-x) + (p.y-y)*(p.y-y);
+    if(d < bd){ bd = d; best = l; }
+  }
+  return best;
+}
+
+function setPinDayLabel(dnum){
+  const t = pinG.querySelector('text.pd');
+  if(t) t.textContent = String(dnum);
+  const day = DAYS.find(x=>x.d===dnum);
+  if(day && pinTagText && pinTagRect){
+    const txt = 'Día ' + day.d + ' · ' + day.tema;
+    pinTagText.textContent = txt;
+    const w = Math.max(96, txt.length * 6.7 + 26);
+    pinTagRect.setAttribute('x', -w/2); pinTagRect.setAttribute('width', w);
+    pinTagHalf = w/2;
+  }
+  // el pin se para encima del día: escondemos esa etiqueta para que no se encimen
+  nodeEls.forEach((g,i)=> g.classList.toggle('pinned', DAYS[i].d === dnum));
+}
+
+function goToDay(dnum, skipRender){
+  pinDay = dnum;
+  setPinLen(lenOfDay(dnum));
+  setPinDayLabel(dnum);
+  if(!skipRender) renderDay(dnum);
+}
+
+const ETAPAS = [
+  {num:'I',   name:'Estrategia y posicionamiento', dias:'Días 1 a 6',   desde:1,  hasta:6},
+  {num:'II',  name:'Contenido, IA y estética',     dias:'Días 7 a 13',  desde:7,  hasta:13},
+  {num:'III', name:'Mostrarte y ejecutar',         dias:'Días 14 a 21', desde:14, hasta:21}
+];
+
+function buildPath(focusDay){
+  const svg = document.getElementById('routeSvg');
+  if(!svg) return;
+  svg.innerHTML = '';
+  const W = 1200, H = 470;
+  svg.setAttribute('viewBox', '0 0 '+W+' '+H);
+
+  /* ---------- defs ---------- */
+  const defs = el('defs');
+  const grad = el('linearGradient', {id:'routeGrad', x1:0, y1:0, x2:1, y2:0});
+  [['0%','#A8865A'],['45%','#E8CBA0'],['100%','#FFF2DC']].forEach(([o,c])=>
+    grad.appendChild(el('stop',{offset:o,'stop-color':c})));
+  defs.appendChild(grad);
+
+  const pg = el('linearGradient', {id:'pinGrad', x1:0, y1:0, x2:0, y2:1});
+  [['0%','#FFF2DC'],['52%','#E8CBA0'],['100%','#A8865A']].forEach(([o,c])=>
+    pg.appendChild(el('stop',{offset:o,'stop-color':c})));
+  defs.appendChild(pg);
+
+  const bg = el('radialGradient', {id:'chartBg', cx:'50%', cy:'102%', r:'125%'});
+  [['0%','#4A1020'],['34%','#2B0A13'],['68%','#15060B'],['100%','#0D0407']].forEach(([o,c])=>
+    bg.appendChild(el('stop',{offset:o,'stop-color':c})));
+  defs.appendChild(bg);
+
+  const flt = el('filter', {id:'routeGlow', x:'-20%', y:'-80%', width:'140%', height:'260%'});
+  flt.appendChild(el('feGaussianBlur', {stdDeviation:'3.2', result:'b'}));
+  const merge = el('feMerge');
+  merge.appendChild(el('feMergeNode',{in:'b'}));
+  merge.appendChild(el('feMergeNode',{in:'SourceGraphic'}));
+  flt.appendChild(merge); defs.appendChild(flt);
+
+  const clip = el('clipPath', {id:'chartClip'});
+  clip.appendChild(el('rect',{x:8,y:8,width:W-16,height:H-16,rx:14}));
+  defs.appendChild(clip);
+  svg.appendChild(defs);
+
+  /* ---------- el pergamino ---------- */
+  svg.appendChild(el('rect', {class:'chart-panel', x:8, y:8, width:W-16, height:H-16, rx:14, fill:'url(#chartBg)'}));
+  const inside = el('g', {'clip-path':'url(#chartClip)'});
+  svg.appendChild(inside);
+  inside.appendChild(el('rect', {class:'chart-inner', x:17, y:17, width:W-34, height:H-34, rx:10}));
+
+  // retícula
+  const grat = el('g', {class:'graticule'});
+  [112, 204, 296, 388].forEach(y=> grat.appendChild(el('line',{x1:18,y1:y,x2:W-18,y2:y})));
+  for(let x=140; x<W-60; x+=168) grat.appendChild(el('line',{x1:x,y1:18,x2:x,y2:H-18}));
+  inside.appendChild(grat);
+
+  // líneas de rumbo desde la rosa
+  const rx0 = 1120, ry0 = 58, rhumb = el('g', {class:'rhumb'});
+  for(let a=0; a<360; a+=22.5){
+    const r = 1500, rad = a*Math.PI/180;
+    rhumb.appendChild(el('line',{x1:rx0,y1:ry0,x2:rx0+Math.cos(rad)*r,y2:ry0+Math.sin(rad)*r}));
+  }
+  inside.appendChild(rhumb);
+
+  // estrellas
+  [[150,112,1.6,.3],[470,92,1.3,1.9],[700,132,1.5,1.1],[880,100,1.2,2.8],
+   [255,404,1.4,3.3],[612,416,1.3,.7],[958,428,1.5,2.2],[1075,214,1.2,4.1]
+  ].forEach(([x,y,r,d])=>{
+    const s = el('circle',{class:'star', cx:x, cy:y, r:r}); s.style.animationDelay = d+'s';
+    inside.appendChild(s);
+  });
+
+  /* ---------- geometría del camino ---------- */
+  const n = DAYS.length, pad = 66;
+  const xs = []; for(let i=0;i<n;i++) xs.push(pad + (W-2*pad) * i/(n-1));
+  const ys = xs.map((x,i)=> 268 + Math.sin(i/2.1)*58 );
+  const segs = [];
+  let pathD = 'M ' + xs[0] + ' ' + ys[0];
+  for(let i=1;i<n;i++){
+    const mx = (xs[i-1]+xs[i])/2;
+    const s = ' C ' + mx + ' ' + ys[i-1] + ', ' + mx + ' ' + ys[i] + ', ' + xs[i] + ' ' + ys[i];
+    segs.push(s); pathD += s;
+  }
+
+  /* ---------- etapas ---------- */
+  ETAPAS.forEach((et, k)=>{
+    const iD = DAYS.findIndex(d=>d.d===et.desde), iH = DAYS.findIndex(d=>d.d===et.hasta);
+    const cx = (xs[iD] + xs[iH]) / 2;
+    const num = el('text',{class:'etapa-num', x:cx, y:52}); num.textContent = et.num;
+    const nm  = el('text',{class:'etapa-name', x:cx, y:76}); nm.textContent = et.name;
+    const dd  = el('text',{class:'etapa-days', x:cx, y:94}); dd.textContent = et.dias;
+    inside.appendChild(num); inside.appendChild(nm); inside.appendChild(dd);
+    if(k > 0){
+      const bx = (xs[iD-1] + xs[iD]) / 2;
+      inside.appendChild(el('line',{class:'etapa-div', x1:bx, y1:112, x2:bx, y2:400}));
+    }
+  });
+
+  /* ---------- rosa de los vientos ---------- */
+  const rose = el('g', {class:'rose'});
+  const rr = el('g', {class:'rr'});
+  rr.style.transformOrigin = rx0+'px '+ry0+'px';
+  rr.appendChild(el('circle',{cx:rx0, cy:ry0, r:25, opacity:.4}));
+  rr.appendChild(el('circle',{cx:rx0, cy:ry0, r:17, opacity:.26}));
+  for(let a=0;a<360;a+=45){
+    const rad=a*Math.PI/180;
+    rr.appendChild(el('line',{x1:rx0+Math.cos(rad)*17, y1:ry0+Math.sin(rad)*17,
+                              x2:rx0+Math.cos(rad)*25, y2:ry0+Math.sin(rad)*25, opacity:.4}));
+  }
+  rose.appendChild(rr);
+  rose.appendChild(el('path',{d:'M '+rx0+' '+(ry0-28)+' L '+(rx0+5)+' '+ry0+' L '+rx0+' '+(ry0+28)+' L '+(rx0-5)+' '+ry0+' Z', opacity:.72}));
+  rose.appendChild(el('path',{d:'M '+(rx0-28)+' '+ry0+' L '+rx0+' '+(ry0-4.5)+' L '+(rx0+28)+' '+ry0+' L '+rx0+' '+(ry0+4.5)+' Z', opacity:.4}));
+  inside.appendChild(rose);
+
+  /* ---------- la ruta ---------- */
+  routeEl = el('path', {d: pathD, class:'route-line'}); inside.appendChild(routeEl);
+  progEl  = el('path', {d: pathD, class:'route-progress'}); inside.appendChild(progEl);
+
+  // largo del camino hasta cada día, para poder plantar el pin exacto
+  const meas = el('path', {d: pathD});
+  meas.style.visibility = 'hidden'; inside.appendChild(meas);
+  nodeLens = [0];
+  let acc = 'M ' + xs[0] + ' ' + ys[0];
+  for(let i=0;i<segs.length;i++){ acc += segs[i]; meas.setAttribute('d', acc); nodeLens.push(meas.getTotalLength()); }
+  inside.removeChild(meas);
+
+  /* ---------- los días ---------- */
+  nodeEls = [];
+  DAYS.forEach((day,i)=>{
+    const g = el('g', {class:'node', transform:'translate('+xs[i]+','+ys[i]+')'});
+    nodeEls.push(g);
+    const locked = day.d > today, isToday = day.d === today;
+    const hecho = !!(myEstado['d'+day.d] && myEstado['d'+day.d].hecho);
+    g.classList.toggle('locked', locked); g.classList.toggle('today', isToday);
+    g.classList.toggle('done', hecho && !isToday); g.classList.toggle('call', !!day.call && !locked && !hecho);
+    g.appendChild(el('circle', {class:'halo', r:11}));
+    g.appendChild(el('circle', {class:'dot', r: day.call?9.5:6}));
+    if(day.call) g.appendChild(el('path',{class:'star', d:'M 0 -5 L 1.4 -1.4 L 5 0 L 1.4 1.4 L 0 5 L -1.4 1.4 L -5 0 L -1.4 -1.4 Z'}));
+    const label = el('text', {class:'lbl','text-anchor':'middle', y: (i%2===0?-26:34)});
+    label.textContent = day.d===1?'Día 1': day.d===21?'Destino':'D'+day.d;
+    g.appendChild(label);
+    g.addEventListener('click', ()=>{ if(!locked || previewMode) goToDay(day.d); });
+    inside.appendChild(g);
+  });
+
+  /* ---------- el pin ---------- */
+  pinG = el('g', {class:'pin'});
+  pinG.appendChild(el('ellipse', {class:'shadow', cx:0, cy:3, rx:9, ry:3}));
+  pinG.appendChild(el('path', {class:'body', d:'M 0 0 C -4 -10, -14 -14, -14 -24 A 14 14 0 1 1 14 -24 C 14 -14, 4 -10, 0 0 Z'}));
+  pinG.appendChild(el('circle', {class:'inner', cx:0, cy:-24, r:8.6}));
+  const pd = el('text', {class:'pd', y:-19.6}); pd.textContent = '1'; pinG.appendChild(pd);
+
+  pinTagG = el('g', {class:'tag'});
+  pinTagRect = el('rect', {x:-70, y:-70, width:140, height:24, rx:6});
+  pinTagText = el('text', {y:-53.5});
+  pinTagG.appendChild(pinTagRect); pinTagG.appendChild(pinTagText);
+  pinG.appendChild(pinTagG);
+  inside.appendChild(pinG);
+
+  const hint = el('text', {class:'pinhint', x: W/2, y: 440});
+  hint.textContent = 'Arrastra el pin por el camino — o toca cualquier día';
+  inside.appendChild(hint);
+
+  let dragging = false;
+  const toSvg = (ev)=>{
+    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  };
+  const clampLen = (l)=> Math.min(l, lenOfDay(maxOpenDay()));
+
+  pinG.addEventListener('pointerdown', (ev)=>{
+    dragging = true; pinG.classList.add('dragging');
+    try{ pinG.setPointerCapture(ev.pointerId); }catch(e){}
+    ev.preventDefault();
+  });
+  let lastShown = null;
+  pinG.addEventListener('pointermove', (ev)=>{
+    if(!dragging) return;
+    const p = toSvg(ev);
+    const l = clampLen(nearestLenToPoint(p.x, p.y));
+    setPinLen(l);
+    const d = nearestDayToLen(l);
+    setPinDayLabel(d);
+    // la ventanilla de abajo va cambiando mientras arrastras
+    if(d !== lastShown){ lastShown = d; renderDay(d, true); }
+  });
+  const endDrag = (ev)=>{
+    if(!dragging) return;
+    dragging = false; pinG.classList.remove('dragging');
+    try{ pinG.releasePointerCapture(ev.pointerId); }catch(e){}
+    const p = toSvg(ev);
+    const l = clampLen(nearestLenToPoint(p.x, p.y));
+    goToDay(nearestDayToLen(l));
+  };
+  pinG.addEventListener('pointerup', endDrag);
+  pinG.addEventListener('pointercancel', endDrag);
+
+  const start = focusDay || pinDay || (today >= 1 ? Math.min(today,21) : 0);
+  goToDay(Math.min(start, maxOpenDay()), true);
+}
+
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const SUBMARK = '§SUB§';
+const PENDMARK = 'PENDIENTE_PROMPT_';
+const VIDMARK = '§VID§';
+const LINKMARK = '§LINK§';
+function isSubheading(s){ return typeof s === 'string' && s.startsWith(SUBMARK); }
+function isPendingPrompt(s){ return typeof s === 'string' && s.startsWith(PENDMARK); }
+function isInlineVideo(s){ return typeof s === 'string' && s.startsWith(VIDMARK); }
+function isLinkCta(s){ return typeof s === 'string' && s.startsWith(LINKMARK); }
+function mdInline(s){ return escapeHtml(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); }
+function renderInlineVideo(url){
+  const embed = getEmbedUrl(url);
+  if (embed) {
+    return `<div class="video-embed" style="margin:18px 0"><iframe src="${escapeHtml(embed)}" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>`;
+  }
+  return `<a class="video-slot" href="${escapeHtml(url)}" target="_blank" rel="noopener">Ver video ↗</a>`;
+}
+function renderLinkCta(payload){
+  // payload: "titulo|subtitulo|url"
+  const [titulo, subtitulo, url] = payload.split('|');
+  return `<a class="linkcta" href="${escapeHtml(url)}" target="_blank" rel="noopener">
+    <span class="lc-icon">✨</span>
+    <span class="lc-text"><strong>${escapeHtml(titulo)}</strong><em>${escapeHtml(subtitulo)}</em></span>
+    <span class="lc-arrow">Entrar ↗</span>
+  </a>`;
+}
+function renderPromptBox(toolLabel, text){
+  return `<div class="promptbox">
+    <div class="pb-head">📋 Prompt inicial de ${escapeHtml(toolLabel)} — copia todo el texto y pégalo tal cual</div>
+    <pre class="pb-text">${escapeHtml(text)}</pre>
+  </div>`;
+}
+function renderLeccionParagraphs(arr, lec){
+  return arr.map(p=>{
+    if (isSubheading(p)) return `<h4 class="subh">${escapeHtml(p.slice(SUBMARK.length))}</h4>`;
+    if (isInlineVideo(p)) return renderInlineVideo(p.slice(VIDMARK.length));
+    if (isLinkCta(p)) return renderLinkCta(p.slice(LINKMARK.length));
+    if (isPendingPrompt(p)) {
+      const tool = p.slice(PENDMARK.length); // 'CLAUDE' o 'MUSE'
+      const key = tool.toLowerCase();
+      const text = lec && lec.prompts && lec.prompts[key];
+      if (text) return renderPromptBox(tool, text);
+      return previewMode
+        ? `<div class="video-slot vacio">Falta el prompt inicial de ${escapeHtml(tool)}. Pégamelo y lo integro aquí, en un recuadro para copiar.</div>`
+        : '';
+    }
+    return `<p class="body">${mdInline(p)}</p>`;
+  }).join('');
+}
+
+function normalizeRubro(s){ return (s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); }
+function pickEjemplo(day){
+  if(!day || !day.ejemplos) return null;
+  const mine = normalizeRubro(myRubro);
+  if (mine) {
+    for (const k in day.ejemplos){
+      if (k!=='_default' && mine.includes(normalizeRubro(k))) return day.ejemplos[k];
+    }
+  }
+  return day.ejemplos._default || null;
+}
+
+async function renderDay(dnum, light){
+  const day = DAYS.find(x=>x.d===dnum);
+  const mount = document.getElementById('daycardMount');
+  if(!day || !mount) return;
+  const tut = day.tutorial ? TUTORIALS[day.tutorial] : null;
+  const lec = LESSONS[dnum] || null;
+
+  let estadoData = myEstado || {};
+  if (!previewMode && !light) {
+    const estadoSnap = await db.doc('data/users/'+myId+'/estado').get().catch(()=>({exists:false}));
+    estadoData = (estadoSnap && estadoSnap.exists) ? (estadoSnap.data() || {}) : {};
+    myEstado = estadoData;
+  }
+  const diaState = estadoData['d'+dnum] || {};
+  const done = !!diaState.hecho;
+  const prevTexto = diaState.texto || '';
+  const tutDone = diaState.tutorial || {};
+
+  mount.innerHTML = `
+    <div class="daycard">
+      <p class="eyebrow">${day.call ? (day.destino ? 'Llamada en vivo · cierre' : 'Llamada en vivo') : 'Día ' + day.d}</p>
+      <h2 class="serif">${escapeHtml(day.tema)}</h2>
+      <p class="fecha">${day.fecha}${day.call ? ' · se hace en vivo, por videollamada' : ''}</p>
+      ${lec && lec.aprendes ? `<p class="aprendes">${escapeHtml(lec.aprendes)}</p>` : ''}
+      ${renderVideo(dnum)}
+      <div class="block recurso"><h3>Qué vas a ver hoy</h3><p class="body">${escapeHtml(day.recurso)}</p></div>
+      ${lec && lec.leccion ? `<div class="block leccion"><h3>La lección</h3>${renderLeccionParagraphs(lec.leccion, lec)}</div>` : ''}
+      ${lec && lec.entender ? `<div class="block entender"><h3>Lo que tienes que entender</h3><ul class="entender">${lec.entender.map(p=>`<li>${escapeHtml(p)}</li>`).join('')}</ul></div>` : ''}
+      ${pickEjemplo(lec) ? `<div class="block ejemplo"><h3>Ejemplo para tu rubro${myRubro?' ('+escapeHtml(myRubro)+')':''}</h3><p class="body" style="color:var(--gold2);font-weight:500">${escapeHtml(pickEjemplo(lec))}</p></div>` : ''}
+      ${tut ? renderTutorial(dnum, tut, tutDone) : ''}
+      ${day.tarea ? (previewMode ? `
+      <div class="taskblock">
+        <h3>La tarea de este día</h3>
+        <div class="taskbox">
+          <input type="checkbox" disabled>
+          <div><label class="tlabel">${escapeHtml(day.tarea)}</label><span class="thint">Ella la escribe aquí y te llega al Panel</span></div>
+        </div>
+      </div>` : `
+      <div class="taskblock">
+        <h3>Tu tarea de hoy</h3>
+        <div class="taskbox">
+          <input type="checkbox" id="taskcb" ${done?'checked':''}>
+          <div><label class="tlabel" for="taskcb">${escapeHtml(day.tarea)}</label><span class="thint">Al enviarla, queda para que Ana la revise</span></div>
+        </div>
+        <div class="evidence">
+          <textarea id="taskText" placeholder="Cuéntale a Ana qué hiciste, pega un link o describe tu avance">${escapeHtml(prevTexto)}</textarea>
+          <div class="row"><button class="primary" id="sendTask">Enviar para revisión</button><span class="savedmsg" id="savedMsg"></span></div>
+        </div>
+        <div id="feedbackMount"></div>
+      </div>`) : `<div class="closed-note">${day.destino ? 'Este es el cierre del grupo — no hay tarea, es el día de celebrar lo armado.' : 'Este día no tiene tarea — es espacio para resolver dudas en vivo.'}</div>`}
+      ${previewMode && lec && lec.grabar ? `<div class="grabar"><h3>Qué grabar para este día <span>· solo lo ves tú</span></h3><p>${escapeHtml(lec.grabar)}</p></div>` : ''}
+    </div>`;
+
+  if (light) return;
+
+  if (day.tarea && !previewMode) {
+    const entregaSnap = await db.doc('entregas/'+myId+'_d'+dnum).get().catch(()=>({exists:false}));
+    const entregaData = (entregaSnap && entregaSnap.exists) ? entregaSnap.data() : null;
+    if (entregaData && entregaData.comentario_ana) {
+      document.getElementById('feedbackMount').innerHTML = `
+        <div class="block" style="margin-top:16px">
+          <h3>Nota de Ana</h3>
+          <p class="body" style="background:rgba(232,203,160,.08);border-left:3px solid var(--gold4);padding:14px 16px;border-radius:6px">${escapeHtml(entregaData.comentario_ana)}</p>
+        </div>`;
+    }
+  }
+
+  const sendBtn = document.getElementById('sendTask');
+  if (sendBtn) sendBtn.addEventListener('click', async ()=>{
+    const texto = document.getElementById('taskText').value;
+    sendBtn.disabled = true; sendBtn.textContent = 'Enviando…';
+    try{
+      await upsertMerge(db.doc('data/users/'+myId+'/estado'), { ['d'+dnum]: { hecho:true, texto, tutorial: tutDone, enviado_en: Date.now() } });
+      await db.doc('entregas/'+myId+'_d'+dnum).set({ participanteId:myId, nombre:myName, dia:dnum, tema:day.tema, tarea:day.tarea, respuesta:texto, enviado_en: Date.now() });
+      document.getElementById('savedMsg').textContent = 'Enviado ✓';
+      document.getElementById('taskcb').checked = true;
+      myEstado['d'+dnum] = { hecho:true, texto, tutorial: tutDone };
+      buildPath();
+    }catch(e){
+      document.getElementById('savedMsg').textContent = 'No se pudo enviar, intenta de nuevo';
+    }
+    sendBtn.disabled = false; sendBtn.textContent = 'Enviar para revisión';
+  });
+
+  if (tut && !previewMode) tut.pasos.forEach((p,idx)=>{
+    const el = document.getElementById('step-'+dnum+'-'+idx);
+    if(!el) return;
+    el.addEventListener('click', async ()=>{
+      const next = Object.assign({}, tutDone, { [idx]: !tutDone[idx] });
+      await upsertMerge(db.doc('data/users/'+myId+'/estado'), { ['d'+dnum]: Object.assign({}, diaState, { tutorial: next }) }).catch(()=>{});
+      renderDay(dnum);
+    });
+  });
+}
+
+function getEmbedUrl(url){
+  let m;
+  if ((m = url.match(/loom\.com\/share\/([a-zA-Z0-9]+)/))) return 'https://www.loom.com/embed/' + m[1];
+  if ((m = url.match(/youtu\.be\/([a-zA-Z0-9_-]+)/))) return 'https://www.youtube.com/embed/' + m[1];
+  if ((m = url.match(/youtube\.com\/watch\?v=([a-zA-Z0-9_-]+)/))) return 'https://www.youtube.com/embed/' + m[1];
+  if ((m = url.match(/vimeo\.com\/(\d+)/))) return 'https://player.vimeo.com/video/' + m[1];
+  return null;
+}
+function renderVideo(dnum){
+  const url = (VIDEOS[dnum] || '').trim();
+  if(!url){
+    return previewMode
+      ? `<div class="video-slot vacio">Aquí va la grabación del día ${dnum}. Pásame el link y la monto.</div>`
+      : '';
+  }
+  const embed = getEmbedUrl(url);
+  if (embed) {
+    return `<div class="video-embed"><iframe src="${escapeHtml(embed)}" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>`;
+  }
+  return `<a class="video-slot" href="${escapeHtml(url)}" target="_blank" rel="noopener">
+    <span class="play">&#9654;</span>
+    <span class="vtxt"><strong>Ver la grabación de este día</strong><em>Se abre en una pestaña nueva</em></span>
+  </a>`;
+}
+
+function renderTutorial(dnum, tut, tutDone){
+  return `<div class="block"><h3>Tutorial paso a paso</h3><div class="tutorial">
+    <div class="thead">⚙ ${escapeHtml(tut.titulo)}</div>
+    ${tut.pasos.map((p,idx)=>`
+      <div class="step ${tutDone[idx]?'done':''}">
+        <div class="num" id="step-${dnum}-${idx}">${tutDone[idx]?'✓':(idx+1)}</div>
+        <div class="stext"><div class="stitle">${escapeHtml(p.t)}</div><div class="sdesc">${escapeHtml(p.d)}</div></div>
+      </div>`).join('')}
+  </div></div>`;
+}
+
+/* ===================== PANEL DE ANA ===================== */
+function renderOwnerShell(){
+  document.getElementById('appMount').style.display = '';
+  document.getElementById('appMount').innerHTML = `
+    <div class="statusbar"><span class="val">Vista de Ana</span><span class="note">· Hoy es ${ today===0 ? 'antes del inicio' : 'día ' + today }</span></div>
+    <div class="tabs">
+      <button class="tab active" id="tabBtnCamino">El camino</button>
+      <button class="tab" id="tabBtnPanel">Panel de las 5</button>
+    </div>
+    <div id="viewCamino"></div>
+    <div id="viewPanel" style="display:none"></div>
+  `;
+  const bC = document.getElementById('tabBtnCamino'), bP = document.getElementById('tabBtnPanel');
+  const vC = document.getElementById('viewCamino'), vP = document.getElementById('viewPanel');
+  bC.addEventListener('click', ()=>{
+    bC.classList.add('active'); bP.classList.remove('active');
+    vC.style.display = ''; vP.style.display = 'none';
+  });
+  bP.addEventListener('click', ()=>{
+    bP.classList.add('active'); bC.classList.remove('active');
+    vP.style.display = ''; vC.style.display = 'none';
+  });
+  renderOwnerCamino();
+  renderOwnerPanel();
+}
+
+/* El camino tal como lo ve cada participante — sin guardar nada a tu nombre */
+function renderOwnerCamino(){
+  previewMode = true;
+  document.getElementById('viewCamino').innerHTML = `
+    <div class="closed-note" style="margin:0 0 22px">Esto es exactamente lo que ve cada una de las 5 al entrar con su link. Aquí puedes abrir cualquiera de los 21 días, incluso los que todavía no llegan, para revisar el contenido antes de que ellas lo vean. Nada de lo que escribas aquí se guarda.</div>
+    <div class="path-area"><svg class="route" id="routeSvg" viewBox="0 0 1200 470"></svg></div>
+    <div class="legend">
+      <span><i style="background:var(--gold3)"></i> hoy</span>
+      <span><i style="background:var(--gold4)"></i> ya hecho</span>
+      <span><i style="background:var(--gold2)"></i> llamada en vivo</span>
+      <span><i style="background:var(--locked);opacity:.6"></i> todavía no abre para ellas</span>
+    </div>
+    <div id="daycardMount"></div>
+  `;
+  buildPath();
+  renderDay(today >= 1 ? Math.min(today,21) : 1);
+}
+
+function renderOwnerPanel(){
+  document.getElementById('viewPanel').innerHTML = `
+    <div class="adminhead"><h2 class="serif">Las participantes — avance día por día</h2><span class="pct" id="adminPct"></span></div>
+    <div class="admintable-scroll"><table class="admintable" id="adminTable"></table></div>
+    <div id="reviewMount"></div>
+  `;
+  loadAdmin();
+}
+
+async function loadAdmin(){
+  const parts = await db.collection('participantes').get().catch(()=>({docs:[]}));
+  const entregasRes = await db.collection('entregas').get().catch(()=>({docs:[]}));
+  const entregas = {};
+  (entregasRes.docs||[]).forEach(snap=>{ const d = snap.data(); entregas[d.participanteId+'_d'+d.dia] = d; });
+
+  const tasked = DAYS.filter(d=>d.tarea);
+  const participantes = (parts.docs||[]).map(snap=>{ const d = snap.data(); return { id: snap.id, nombre: d.nombre || snap.id }; });
+
+  const table = document.getElementById('adminTable');
+  let totalDone=0, totalPosible=0;
+  let thead = '<tr><th class="namecol">Participante</th>' + tasked.map(d=>`<th class="${d.call?'call':''}">D${d.d}</th>`).join('') + '</tr>';
+  let rows = participantes.length ? participantes.map(p=>{
+    let cells = tasked.map(d=>{
+      const locked = d.d > today;
+      const e = entregas[p.id+'_d'+d.d];
+      if(!locked) totalPosible++;
+      if(e) totalDone++;
+      const cls = locked ? 'locked' : (e ? 'done' : 'pending');
+      const content = locked ? '·' : (e ? '✓' : '—');
+      return `<td><span class="cell ${cls}" data-id="${p.id}" data-day="${d.d}">${content}</span></td>`;
+    }).join('');
+    return `<tr><td class="namecol">${escapeHtml(p.nombre)}</td>${cells}</tr>`;
+  }).join('') : `<tr><td class="namecol" style="color:var(--text4)">Todavía nadie entró con su link</td>${tasked.map(()=>'<td>·</td>').join('')}</tr>`;
+
+  table.innerHTML = thead + rows;
+  document.getElementById('adminPct').textContent = totalPosible ? Math.round(100*totalDone/totalPosible) + '% de tareas entregadas, al día ' + today : '';
+
+  table.querySelectorAll('.cell.done, .cell.pending').forEach(cell=>{
+    cell.addEventListener('click', ()=>{
+      const id = cell.dataset.id, dnum = parseInt(cell.dataset.day,10);
+      const e = entregas[id+'_d'+dnum];
+      const p = participantes.find(x=>x.id===id);
+      renderReview(p ? p.nombre : id, dnum, e, id);
+    });
+  });
+}
+
+function renderReview(nombre, dnum, e, participanteId){
+  const day = DAYS.find(x=>x.d===dnum);
+  document.getElementById('reviewMount').innerHTML = `
+    <div class="reviewpanel">
+      <p class="rp-head">${escapeHtml(nombre)} · Día ${dnum}</p>
+      <h3 class="serif">${escapeHtml(day.tema)} — ${escapeHtml(day.tarea||'')}</h3>
+      ${e ? `<div class="rp-text">${escapeHtml(e.respuesta || '(sin texto, solo marcó como hecho)')}</div>` : `<p class="emptyhint">Todavía no entregó esta tarea.</p>`}
+      ${e ? `
+      <div class="evidence">
+        <textarea id="feedbackText" placeholder="Explícale qué trabajar, qué ajustar o qué tan bien le quedó">${escapeHtml(e.comentario_ana||'')}</textarea>
+        <div class="row"><button class="primary" id="saveFeedback">Guardar nota para ella</button><span class="savedmsg" id="feedbackSaved"></span></div>
+      </div>` : ''}
+    </div>`;
+
+  const saveBtn = document.getElementById('saveFeedback');
+  if (saveBtn) saveBtn.addEventListener('click', async ()=>{
+    const texto = document.getElementById('feedbackText').value;
+    saveBtn.disabled = true; saveBtn.textContent = 'Guardando…';
+    try{
+      await db.doc('entregas/'+participanteId+'_d'+dnum).update({ comentario_ana: texto });
+      document.getElementById('feedbackSaved').textContent = 'Guardado ✓ — ya lo ve en su camino';
+    }catch(err){
+      document.getElementById('feedbackSaved').textContent = 'No se pudo guardar, intenta de nuevo';
+    }
+    saveBtn.disabled = false; saveBtn.textContent = 'Guardar nota para ella';
+  });
+}
+
+boot();
+</script>
+</body>
+</html>
