@@ -46,6 +46,7 @@ async function saveState(state) {
     contentType: 'application/json',
     token: process.env.BLOB_READ_WRITE_TOKEN,
     allowOverwrite: true,
+    addRandomSuffix: false,
   });
 }
 
