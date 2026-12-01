@@ -787,17 +787,18 @@ async function boot(){
     return;
   }
 
-  if (!uParam) {
-    pill.textContent = '● falta tu link';
-    document.getElementById('gateMount').innerHTML = `
-      <div class="gate">
-        <h2 class="serif">Este link está incompleto</h2>
-        <p>Pídele a Ana el link que te pasó a ti — tiene que terminar en algo como <code>?u=tu-nombre</code>.</p>
-      </div>`;
+  let storedId = '';
+  try { storedId = localStorage.getItem('mapa2027_uid') || ''; } catch(e){}
+
+  if (!uParam && !storedId) {
+    // link genérico, compartido con todas — se identifica la primera vez
+    pill.textContent = '● conectada';
+    renderNameGate(true);
     return;
   }
 
-  myId = uParam;
+  myId = uParam || storedId;
+  try { localStorage.setItem('mapa2027_uid', myId); } catch(e){}
   pill.textContent = '● conectada';
 
   // ¿ya tiene nombre guardado? (privado, en su propio espacio)
@@ -809,11 +810,21 @@ async function boot(){
     await upsertParticipante();
     renderParticipantShell();
   } else {
-    renderNameGate();
+    renderNameGate(false);
   }
 }
 
-function renderNameGate(){
+function slugify(str){
+  return (str || '')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '') // quita acentos
+    .toLowerCase().trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .slice(0, 40);
+}
+
+function renderNameGate(esLinkGenerico){
   document.getElementById('gateMount').innerHTML = `
     <div class="gate">
       <h2 class="serif">Antes de empezar</h2>
@@ -827,6 +838,18 @@ function renderNameGate(){
     const rubro = document.getElementById('rubroInput').value.trim();
     if(!val) return;
     myName = val; myRubro = rubro;
+
+    if (esLinkGenerico) {
+      // primera vez con el link compartido: genera su propio espacio
+      const base = slugify(val) || 'alumna';
+      const suffix = Math.random().toString(36).slice(2, 6);
+      myId = base + '-' + suffix;
+      try { localStorage.setItem('mapa2027_uid', myId); } catch(e){}
+      const url = new URL(location.href);
+      url.searchParams.set('u', myId);
+      history.replaceState(null, '', url.toString());
+    }
+
     await db.doc('data/users/'+myId+'/profile').set({ nombre: val, rubro }).catch(()=>{});
     await upsertParticipante();
     document.getElementById('gateMount').innerHTML = '';
@@ -849,6 +872,7 @@ async function renderParticipantShell(){
     <div class="statusbar">
       <span class="val">Hola, ${escapeHtml(myName)}</span>
       <span class="note">· Hoy es ${ today===0 ? 'antes del inicio' : 'día ' + today + ' del programa' }</span>
+      <span class="note">· <a href="${escapeHtml(location.href)}" style="color:var(--gold2)">Guarda este link</a> por si cambias de navegador o celular</span>
     </div>
     <div class="path-area"><svg class="route" id="routeSvg" viewBox="0 0 1200 470"></svg></div>
     <div class="legend">
