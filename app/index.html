@@ -1248,6 +1248,7 @@ async function renderDay(dnum, light){
       <h2 class="serif">${escapeHtml(day.tema)}</h2>
       <p class="fecha">${day.fecha}${day.call ? ' · se hace en vivo, por videollamada' : ''}</p>
       ${lec && lec.aprendes ? `<p class="aprendes">${escapeHtml(lec.aprendes)}</p>` : ''}
+      ${(VIDEOS[dnum]||'').trim() ? `<h4 class="subh">${dnum===1 ? 'Grabación de llamada en vivo' : 'Grabación del día'}</h4>` : ''}
       ${renderVideo(dnum)}
       <div class="block recurso"><h3>Qué vas a ver hoy</h3><p class="body">${escapeHtml(day.recurso)}</p></div>
       ${lec && lec.leccion ? `<div class="block leccion"><h3>La lección</h3>${renderLeccionParagraphs(lec.leccion, lec)}</div>` : ''}
