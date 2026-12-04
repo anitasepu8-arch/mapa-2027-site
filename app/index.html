@@ -118,6 +118,9 @@
   .linkcta .lc-text strong{font-size:16px;color:var(--gold3);font-family:'Bodoni Moda',Georgia,serif;font-weight:600}
   .linkcta .lc-text em{font-style:normal;font-size:13px;color:var(--text3)}
   .linkcta .lc-arrow{flex:0 0 auto;font-size:13px;font-weight:700;color:#2A1206;background:var(--gold);padding:8px 14px;border-radius:999px;white-space:nowrap}
+  .formulabox{margin:22px 0 26px;padding:30px 22px;border-radius:14px;border:1.5px solid rgba(232,203,160,.55);background:linear-gradient(160deg,rgba(232,203,160,.10),rgba(232,203,160,.02));box-shadow:0 0 0 1px rgba(232,203,160,.06) inset, 0 10px 26px rgba(0,0,0,.35);text-align:center}
+  .formulabox .fml-text{margin:0;font-family:Georgia,'Times New Roman',serif;font-size:clamp(17px,4.2vw,23px);line-height:1.55;color:var(--gold3)}
+  .formulabox .fml-blank{font-weight:800;color:var(--gold3);background:rgba(232,203,160,.16);padding:2px 10px;border-radius:7px;margin:0 2px;display:inline-block;white-space:nowrap}
   .promptbox{margin:20px 0 24px;border-radius:12px;border:1.5px solid rgba(232,203,160,.55);background:#0A0706;box-shadow:0 0 0 1px rgba(232,203,160,.06) inset, 0 10px 26px rgba(0,0,0,.35);overflow:hidden}
   .promptbox .pb-head{display:flex;align-items:center;gap:8px;padding:13px 18px;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:#19100F;font-weight:800;background:linear-gradient(100deg,var(--gold2),var(--gold4))}
   .promptbox .pb-text{margin:0;padding:18px;font-family:'Courier New',ui-monospace,monospace;font-size:13.5px;line-height:1.65;color:var(--gold2);background:rgba(232,203,160,.04);white-space:pre-wrap;word-break:break-word;max-height:420px;overflow-y:auto}
@@ -308,7 +311,8 @@ const LESSONS = {
   "3": {
     "aprendes": "A escribir tu posicionamiento en una frase: quién eres en el mercado y por qué tienen que elegirte a ti.",
     "leccion": [
-      "Tu posicionamiento es una frase que responde cuatro cosas a la vez: a quién ayudas, a qué resultado lo llevas, a través de qué forma única, y sin qué. La plantilla es: Ayudo a [quién] a [resultado] a través de [forma única], sin [lo que combate].",
+      "Tu posicionamiento es una frase que responde cuatro cosas a la vez: a quién ayudas, a qué resultado lo llevas, a través de qué forma única, y sin qué.",
+      "§FORMULA§Ayudo a [quién] a [resultado] a través de [forma única], sin [lo que combate].",
       "Antes de escribirla hay que bajar de nicho a subnicho. Hablar de todo es que nadie te recuerde. Marketing → marca personal → marca personal para coaches → marca personal para coaches que quieren vender servicios premium. Cada paso te quita público y te suma memoria. Se siente como perder mercado y es lo contrario: es dejar de competir con todos.",
       "El \"quién\" no puede ser mujeres, emprendedores ni gente que quiere crecer. Tiene que decir en qué etapa está, qué problema tiene y con qué palabras lo dice ella. Y el \"a través de\" es tu diferencial: un método propio, una especialización, tu experiencia previa, o la experiencia que vive tu clienta contigo.",
       "El \"sin\" es el que más se salta y el que más trabaja. Ahí va tu postura: la idea de tu industria que no compartes. Tiene que ser real, no inventada para sonar polémica. Si todas en tu rubro prometen rapidez y tú prometes criterio, el \"sin\" es \"sin recetas rápidas que no se sostienen\"."
@@ -1167,10 +1171,16 @@ const SUBMARK = '§SUB§';
 const PENDMARK = 'PENDIENTE_PROMPT_';
 const VIDMARK = '§VID§';
 const LINKMARK = '§LINK§';
+const FORMULAMARK = '§FORMULA§';
 function isSubheading(s){ return typeof s === 'string' && s.startsWith(SUBMARK); }
 function isPendingPrompt(s){ return typeof s === 'string' && s.startsWith(PENDMARK); }
 function isInlineVideo(s){ return typeof s === 'string' && s.startsWith(VIDMARK); }
 function isLinkCta(s){ return typeof s === 'string' && s.startsWith(LINKMARK); }
+function isFormula(s){ return typeof s === 'string' && s.startsWith(FORMULAMARK); }
+function renderFormula(text){
+  const html = escapeHtml(text).replace(/\[(.+?)\]/g, '<span class="fml-blank">$1</span>');
+  return `<div class="formulabox"><p class="fml-text">${html}</p></div>`;
+}
 function mdInline(s){ return escapeHtml(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); }
 function renderInlineVideo(url){
   const embed = getEmbedUrl(url);
