@@ -1209,6 +1209,7 @@ function renderLeccionParagraphs(arr, lec){
     if (isSubheading(p)) return `<h4 class="subh">${escapeHtml(p.slice(SUBMARK.length))}</h4>`;
     if (isInlineVideo(p)) return renderInlineVideo(p.slice(VIDMARK.length));
     if (isLinkCta(p)) return renderLinkCta(p.slice(LINKMARK.length));
+    if (isFormula(p)) return renderFormula(p.slice(FORMULAMARK.length));
     if (isPendingPrompt(p)) {
       const tool = p.slice(PENDMARK.length); // 'CLAUDE' o 'MUSE'
       const key = tool.toLowerCase();
