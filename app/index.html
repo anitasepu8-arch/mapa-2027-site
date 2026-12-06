@@ -420,8 +420,11 @@ const LESSONS = {
       "§SUB§El pilar nace del cruce",
       "§CRUCE§Tu experiencia|Un problema real de tu clienta|Tu posicionamiento",
       "Los pilares no son los temas que te gustan. Si un pilar no toca los tres, no es un pilar: es un gusto personal.",
+      "§SUB§Nicho y subnicho: de lo amplio a lo específico",
+      "Mientras más bajas por la escalera, más específica eres, y más te recuerdan. Cada escalón es un filtro que te quita público y te suma memoria.",
+      "§ESCALERA§Derecho||Derecho para emprendedoras||Contratos para dueñas de negocio||Revisión de contratos con proveedores antes de firmar",
       "§SUB§Territorio, pilar, ángulo: cada uno en su lugar",
-      "§NIVELES§Nicho y subnicho|A quién le hablas: el grupo de personas y su etapa, cada vez más específico.|Dueñas de negocio que firman contratos con proveedores||Territorio|De qué área hablas, en una o dos palabras. Es solo el nombre de la zona.|Contratos sin sorpresas||Pilar|El territorio ya definido: el problema de tu clienta, la función que cumple y tres ideas concretas.|Contratos sin sorpresas + «firmé algo que no leí completo» + dar autoridad||Ángulo de comunicación|Desde dónde cuentas el pilar en cada pieza: el problema, el método o la postura.|«Por qué reviso cada cláusula antes de que firmes»||Formato|El envase de la pieza: carrusel, reel o historia.|Un carrusel de 5 slides",
+      "§NIVELES§Territorio|De qué área hablas, en una o dos palabras. Es solo el nombre de la zona.|Contratos sin sorpresas||Pilar|El territorio ya definido: el problema de tu clienta, la función que cumple y tres ideas concretas.|Contratos sin sorpresas + «firmé algo que no leí completo» + dar autoridad||Ángulo de comunicación|Desde dónde cuentas el pilar en cada pieza: el problema, el método o la postura.|«Por qué reviso cada cláusula antes de que firmes»||Formato|El envase de la pieza: carrusel, reel o historia.|Un carrusel de 5 slides",
       "Si te quedas sin ideas, casi nunca faltan pilares: faltan ángulos. Un mismo pilar puede tener muchos ángulos, y cada ángulo es una pieza distinta.",
       "§SUB§Tus 3 a 5 pilares",
       "Van entre 3 y 5, nunca más. Cada uno se define completo, en este orden:",
@@ -1297,7 +1300,15 @@ function renderNiveles(payload){
       ${it[2]?`<div style="color:var(--gold3);font-size:14px;line-height:1.5;margin-top:6px;font-style:italic">Ejemplo: ${mdInline(it[2])}</div>`:''}</div></div>${arrow}`;
   }).join('') + `</div>`;
 }
-const VIZMARKS = {'§PASOS§':renderPasos,'§PILARES§':renderPilares,'§PALETA§':renderPaleta,'§CALLOUT§':renderCallout,'§CRUCE§':renderCruce,'§NIVELES§':renderNiveles};
+function renderEscalera(payload){
+  const steps = payload.split('||').map(s=>s.trim()).filter(Boolean);
+  return `<div style="margin:18px 0;display:flex;flex-direction:column;gap:10px">` + steps.map((t,i)=>{
+    const c = VIZ_ACCENTS[i % VIZ_ACCENTS.length];
+    const last = i === steps.length-1;
+    return `<div style="margin-left:${i*26}px;display:flex;align-items:center;gap:12px"><div style="flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:${c};color:#1a0d10;font-weight:800;display:flex;align-items:center;justify-content:center">${i+1}</div><div style="flex:1;padding:12px 16px;border-radius:12px;background:${last?c:c+'18'};color:${last?'#1a0d10':'var(--gold3)'};font-weight:${last?800:700};border:1px solid ${c}88;line-height:1.4">${escapeHtml(t)}</div></div>`;
+  }).join('') + `</div>`;
+}
+const VIZMARKS = {'§PASOS§':renderPasos,'§PILARES§':renderPilares,'§PALETA§':renderPaleta,'§CALLOUT§':renderCallout,'§CRUCE§':renderCruce,'§NIVELES§':renderNiveles,'§ESCALERA§':renderEscalera};
 function renderLeccionParagraphs(arr, lec){
   return arr.map(p=>{
     if (isSubheading(p)) return `<h4 class="subh">${escapeHtml(p.slice(SUBMARK.length))}</h4>`;
