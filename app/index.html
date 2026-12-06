@@ -429,6 +429,7 @@ const LESSONS = {
       "Así se ve un pilar armado (ejemplo de Derecho):",
       "§PILARES§Lo que firmas sin leer|firmé algo y después me di cuenta|Atraer||Cláusula por cláusula|no entiendo lo que me piden firmar|Dar autoridad||Cómo trabajo contigo|no sé cuánto cuesta protegerme|Acercar a la venta",
       "§SUB§Tu identidad visual",
+      "§IMAGEN§img/identidad-quantum-branding.png|Ejemplo: identidad visual de Quantum Branding (logo, paleta y tipografías).",
       "La identidad visual es lo que hace que te reconozcan antes de leer tu nombre. Dos o tres colores principales con su código HEX — no «azulito» —, una o dos tipografías, una dirección de foto y un estilo gráfico.",
       "§PALETA§Color principal|#4E0000||Color de acento|#D4AF78||Fondo|#0A0A0A||Texto|#F5F1E8",
       "Ejemplo de paleta. La tuya la defines hoy, con códigos HEX reales.",
@@ -1305,7 +1306,12 @@ function renderEscalera(payload){
     return `<div style="margin-left:${i*26}px;display:flex;align-items:center;gap:12px"><div style="flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:${c};color:#1a0d10;font-weight:800;display:flex;align-items:center;justify-content:center">${i+1}</div><div style="flex:1;padding:12px 16px;border-radius:12px;background:${last?c:c+'18'};color:${last?'#1a0d10':'var(--gold3)'};font-weight:${last?800:700};border:1px solid ${c}88;line-height:1.4">${escapeHtml(t)}</div></div>`;
   }).join('') + `</div>`;
 }
-const VIZMARKS = {'§PASOS§':renderPasos,'§PILARES§':renderPilares,'§PALETA§':renderPaleta,'§CALLOUT§':renderCallout,'§CRUCE§':renderCruce,'§NIVELES§':renderNiveles,'§ESCALERA§':renderEscalera};
+function renderImagen(payload){
+  const parts = payload.split('|').map(s=>s.trim());
+  const url = parts[0]||'', cap = parts.slice(1).join('|');
+  return `<figure style="margin:18px 0"><img src="${escapeHtml(url)}" alt="${escapeHtml(cap||'Ejemplo de identidad visual')}" style="width:100%;border-radius:14px;border:1px solid rgba(232,203,160,.3);display:block"><figcaption style="margin-top:8px;font-size:13.5px;color:var(--text4)">${escapeHtml(cap)}</figcaption></figure>`;
+}
+const VIZMARKS = {'§PASOS§':renderPasos,'§PILARES§':renderPilares,'§PALETA§':renderPaleta,'§CALLOUT§':renderCallout,'§CRUCE§':renderCruce,'§NIVELES§':renderNiveles,'§ESCALERA§':renderEscalera,'§IMAGEN§':renderImagen};
 function renderLeccionParagraphs(arr, lec){
   return arr.map(p=>{
     if (isSubheading(p)) return `<h4 class="subh">${escapeHtml(p.slice(SUBMARK.length))}</h4>`;
