@@ -417,10 +417,20 @@ const LESSONS = {
   "6": {
     "aprendes": "A definir tus pilares de contenido y la identidad visual que los acompaña.",
     "leccion": [
-      "Los pilares no son los temas que te gustan. Son territorios de contenido donde se cruzan tres cosas: tu experiencia, un problema real de tu clienta, y tu posicionamiento. Si un pilar no toca los tres, no es un pilar: es un gusto personal.",
-      "Van entre 3 y 5, nunca más. Y cada uno se define completo: nombre, el problema que resuelve dicho en las palabras de tu clienta, su función dentro de tu estrategia (atraer, dar autoridad, acercar a la venta) y tres ideas de contenido concretas. Si no puedes escribir las tres ideas, el pilar está mal definido y se te va a secar en febrero.",
-      "La identidad visual es lo que hace que te reconozcan antes de leer tu nombre. Dos o tres colores principales con su código HEX — no \"azulito\" —, una o dos tipografías, una dirección de foto y un estilo gráfico. La prueba es dura y es la que vale: pon tus últimas nueve publicaciones juntas y pregúntate si parecen de la misma marca.",
-      "Y un aviso que te ahorra meses: la estética no se elige por lo que está de moda, se elige por lo que tu posicionamiento necesita sostener. Si vendes criterio y calma, una paleta estridente te contradice aunque esté bonita."
+      "§SUB§El pilar nace del cruce",
+      "§CRUCE§Tu experiencia|Un problema real de tu clienta|Tu posicionamiento",
+      "Los pilares no son los temas que te gustan. Si un pilar no toca los tres, no es un pilar: es un gusto personal.",
+      "§SUB§Tus 3 a 5 pilares",
+      "Van entre 3 y 5, nunca más. Cada uno se define completo, en este orden:",
+      "§PASOS§Nombre|El territorio en una o dos palabras.||El problema|Dicho en las palabras de tu clienta, no en las tuyas.||Su función|Atraer, dar autoridad o acercar a la venta.||Tres ideas|Concretas. Si no puedes escribirlas, el pilar está mal definido y se te va a secar en febrero.",
+      "Así se ve un pilar armado (ejemplo de Farmasi):",
+      "§PILARES§Formación de líderes|mis vendedoras no saben por dónde empezar|Dar autoridad||Cómo acompaño a mi equipo|no quiero perder a quien empieza|Atraer||Mi día a día como líder|no sé si puedo sostener el equipo|Acercar a la venta",
+      "§SUB§Tu identidad visual",
+      "La identidad visual es lo que hace que te reconozcan antes de leer tu nombre. Dos o tres colores principales con su código HEX — no «azulito» —, una o dos tipografías, una dirección de foto y un estilo gráfico.",
+      "§PALETA§Color principal|#4E0000||Color de acento|#D4AF78||Fondo|#0A0A0A||Texto|#F5F1E8",
+      "Ejemplo de paleta. La tuya la defines hoy, con códigos HEX reales.",
+      "§CALLOUT§🧪|Prueba de las 9 publicaciones|Pon tus últimas nueve juntas y pregúntate si parecen de la misma marca. Si no, todavía no tienes identidad: tienes publicaciones.",
+      "§CALLOUT§⚖️|Estética con criterio|La estética no se elige por lo que está de moda, se elige por lo que tu posicionamiento necesita sostener. Si vendes criterio y calma, una paleta estridente te contradice aunque esté bonita."
     ],
     "entender": [
       "3 a 5 pilares. Más que eso no es riqueza, es que todavía no decidiste.",
@@ -1217,12 +1227,70 @@ function renderPromptBox(toolLabel, text){
     <pre class="pb-text">${escapeHtml(text)}</pre>
   </div>`;
 }
+
+const VIZ_ACCENTS = ['#E8CBA0','#D98A9A','#7FBF8F','#6FA8DC','#E0A458','#B89CF0'];
+function splitItems(payload){ return payload.split('||').map(x=>x.split('|').map(y=>y.trim())).filter(a=>a.some(Boolean)); }
+function hexIsDark(h){ let x=(h||'').replace('#',''); if(x.length===3) x=x.split('').map(c=>c+c).join(''); if(!/^[0-9a-f]{6}$/i.test(x)) return true; const r=parseInt(x.slice(0,2),16),g=parseInt(x.slice(2,4),16),b=parseInt(x.slice(4,6),16); return (0.299*r+0.587*g+0.114*b) < 150; }
+function renderPasos(payload){
+  const items = splitItems(payload);
+  return `<div style="margin:18px 0;display:flex;flex-direction:column;gap:12px">` + items.map((it,i)=>{
+    const c = VIZ_ACCENTS[i % VIZ_ACCENTS.length];
+    return `<div style="display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid ${c}66">
+      <div style="flex:0 0 38px;height:38px;border-radius:50%;background:${c};color:#1a0d10;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:16px">${i+1}</div>
+      <div><div style="font-weight:700;color:${c};font-size:16px">${escapeHtml(it[0]||'')}</div>${it[1]?`<div style="color:var(--text2);font-size:15px;line-height:1.6;margin-top:3px">${mdInline(it[1])}</div>`:''}</div>
+    </div>`;
+  }).join('') + `</div>`;
+}
+function renderPilares(payload){
+  const items = splitItems(payload);
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:18px 0">` + items.map((it,i)=>{
+    const c = VIZ_ACCENTS[i % VIZ_ACCENTS.length];
+    return `<div style="border-radius:14px;padding:18px;background:linear-gradient(160deg,${c}24,rgba(0,0,0,.28));border:1px solid ${c}88;border-top:5px solid ${c}">
+      <div style="font-size:12px;color:${c};letter-spacing:.14em;font-weight:800">PILAR ${i+1}</div>
+      <div style="font-weight:800;font-size:18px;color:var(--gold3);margin:4px 0 10px">${escapeHtml(it[0]||'')}</div>
+      ${it[1]?`<div style="font-size:14.5px;color:var(--text2);font-style:italic;margin-bottom:12px;line-height:1.5">«${escapeHtml(it[1])}»</div>`:''}
+      ${it[2]?`<span style="display:inline-block;padding:5px 11px;border-radius:99px;background:${c};color:#1a0d10;font-size:12.5px;font-weight:800">${escapeHtml(it[2])}</span>`:''}
+    </div>`;
+  }).join('') + `</div>`;
+}
+function renderPaleta(payload){
+  const items = splitItems(payload);
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:18px 0">` + items.map(it=>{
+    const hex = it[1]||'#777777';
+    return `<div style="border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.14)">
+      <div style="height:92px;background:${escapeHtml(hex)}"></div>
+      <div style="padding:10px 12px;background:rgba(0,0,0,.35)">
+        <div style="font-weight:700;font-size:14px;color:var(--gold3)">${escapeHtml(it[0]||'')}</div>
+        <div style="font-family:monospace;font-size:13px;color:var(--text3)">${escapeHtml(hex)}</div>
+      </div></div>`;
+  }).join('') + `</div>`;
+}
+function renderCallout(payload){
+  const parts = payload.split('|').map(s=>s.trim());
+  const icon = parts[0]||'', titulo = parts[1]||'', texto = parts.slice(2).join('|');
+  const c = '#E0A458';
+  return `<div style="display:flex;gap:14px;align-items:flex-start;margin:18px 0;padding:18px 20px;border-radius:14px;background:linear-gradient(100deg,${c}26,rgba(94,21,38,.4));border:1.5px solid ${c}99">
+    <div style="font-size:26px;line-height:1">${escapeHtml(icon)}</div>
+    <div><div style="font-weight:800;color:${c};font-size:16px;margin-bottom:4px">${escapeHtml(titulo)}</div><div style="color:var(--text2);font-size:15px;line-height:1.6">${mdInline(texto)}</div></div>
+  </div>`;
+}
+function renderCruce(payload){
+  const items = payload.split('|').map(s=>s.trim()).filter(Boolean);
+  const cols = ['#D98A9A','#6FA8DC','#7FBF8F'];
+  const op = s=>`<div style="flex:0 0 auto;font-size:24px;font-weight:800;color:var(--gold2)">${s}</div>`;
+  const pill = (t,c)=>`<div style="flex:1 1 170px;padding:16px 14px;border-radius:999px;text-align:center;background:${c};color:#1a0d10;font-weight:800;font-size:14.5px">${escapeHtml(t)}</div>`;
+  return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0">` +
+    pill(items[0]||'',cols[0]) + op('+') + pill(items[1]||'',cols[1]) + op('+') + pill(items[2]||'',cols[2]) + op('=') +
+    `<div style="flex:1 1 170px;padding:16px 14px;border-radius:999px;text-align:center;background:linear-gradient(90deg,#E8CBA0,#E0A458);color:#1a0d10;font-weight:900;font-size:15px">Tu pilar</div></div>`;
+}
+const VIZMARKS = {'§PASOS§':renderPasos,'§PILARES§':renderPilares,'§PALETA§':renderPaleta,'§CALLOUT§':renderCallout,'§CRUCE§':renderCruce};
 function renderLeccionParagraphs(arr, lec){
   return arr.map(p=>{
     if (isSubheading(p)) return `<h4 class="subh">${escapeHtml(p.slice(SUBMARK.length))}</h4>`;
     if (isInlineVideo(p)) return renderInlineVideo(p.slice(VIDMARK.length));
     if (isLinkCta(p)) return renderLinkCta(p.slice(LINKMARK.length));
     if (isFormula(p)) return renderFormula(p.slice(FORMULAMARK.length));
+    for (const m in VIZMARKS) { if (p.startsWith(m)) return VIZMARKS[m](p.slice(m.length)); }
     if (isPendingPrompt(p)) {
       const tool = p.slice(PENDMARK.length); // 'CLAUDE' o 'MUSE'
       const key = tool.toLowerCase();
