@@ -420,6 +420,9 @@ const LESSONS = {
       "§SUB§El pilar nace del cruce",
       "§CRUCE§Tu experiencia|Un problema real de tu clienta|Tu posicionamiento",
       "Los pilares no son los temas que te gustan. Si un pilar no toca los tres, no es un pilar: es un gusto personal.",
+      "§SUB§Territorio, pilar, ángulo: cada uno en su lugar",
+      "§NIVELES§Territorio|De qué área hablas, en una o dos palabras. Es solo el nombre de la zona.|Formación de líderes||Pilar|El territorio ya definido: el problema de tu clienta, la función que cumple y tres ideas concretas.|Formación de líderes + «mis vendedoras no saben por dónde empezar» + dar autoridad||Ángulo de comunicación|Desde dónde cuentas el pilar en cada pieza: el problema, el método o la postura.|«Por qué formo a cada vendedora antes de pedirle que venda»||Formato|El envase de la pieza: carrusel, reel o historia.|Un carrusel de 5 slides",
+      "Si te quedas sin ideas, casi nunca faltan pilares: faltan ángulos. Un mismo pilar puede tener muchos ángulos, y cada ángulo es una pieza distinta.",
       "§SUB§Tus 3 a 5 pilares",
       "Van entre 3 y 5, nunca más. Cada uno se define completo, en este orden:",
       "§PASOS§Nombre|El territorio en una o dos palabras.||El problema|Dicho en las palabras de tu clienta, no en las tuyas.||Su función|Atraer, dar autoridad o acercar a la venta.||Tres ideas|Concretas. Si no puedes escribirlas, el pilar está mal definido y se te va a secar en febrero.",
@@ -1283,7 +1286,18 @@ function renderCruce(payload){
     pill(items[0]||'',cols[0]) + op('+') + pill(items[1]||'',cols[1]) + op('+') + pill(items[2]||'',cols[2]) + op('=') +
     `<div style="flex:1 1 170px;padding:16px 14px;border-radius:999px;text-align:center;background:linear-gradient(90deg,#E8CBA0,#E0A458);color:#1a0d10;font-weight:900;font-size:15px">Tu pilar</div></div>`;
 }
-const VIZMARKS = {'§PASOS§':renderPasos,'§PILARES§':renderPilares,'§PALETA§':renderPaleta,'§CALLOUT§':renderCallout,'§CRUCE§':renderCruce};
+function renderNiveles(payload){
+  const items = splitItems(payload);
+  return `<div style="margin:18px 0;display:flex;flex-direction:column;gap:0">` + items.map((it,i)=>{
+    const c = VIZ_ACCENTS[i % VIZ_ACCENTS.length];
+    const arrow = i < items.length-1 ? `<div style="margin-left:18px;color:${c};font-size:18px;line-height:1">↓</div>` : '';
+    return `<div style="display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border-radius:12px;background:${c}14;border-left:5px solid ${c}">
+      <div style="flex:1"><div style="font-weight:800;color:${c};font-size:16px">${i+1}. ${escapeHtml(it[0]||'')}</div>
+      ${it[1]?`<div style="color:var(--text2);font-size:15px;line-height:1.6;margin-top:3px">${mdInline(it[1])}</div>`:''}
+      ${it[2]?`<div style="color:var(--gold3);font-size:14px;line-height:1.5;margin-top:6px;font-style:italic">Ejemplo: ${mdInline(it[2])}</div>`:''}</div></div>${arrow}`;
+  }).join('') + `</div>`;
+}
+const VIZMARKS = {'§PASOS§':renderPasos,'§PILARES§':renderPilares,'§PALETA§':renderPaleta,'§CALLOUT§':renderCallout,'§CRUCE§':renderCruce,'§NIVELES§':renderNiveles};
 function renderLeccionParagraphs(arr, lec){
   return arr.map(p=>{
     if (isSubheading(p)) return `<h4 class="subh">${escapeHtml(p.slice(SUBMARK.length))}</h4>`;
