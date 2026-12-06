@@ -429,6 +429,9 @@ const LESSONS = {
       "§SUB§Tus 3 a 5 pilares",
       "Van entre 3 y 5, nunca más. Cada uno se define completo, en este orden:",
       "§PASOS§Nombre|El territorio en una o dos palabras.||El problema|Dicho en las palabras de tu clienta, no en las tuyas.||Su función|Atraer, dar autoridad o acercar a la venta.||Tres ideas|Concretas. Si no puedes escribirlas, el pilar está mal definido y se te va a secar en febrero.",
+      "§SUB§Un ejemplo completo de ficha",
+      "§FICHA§Lo que firmas sin leer|firmé algo y después me di cuenta|Atraer|Revisar cada cláusula antes de firmar;;Explicar en palabras normales qué significa cada parte;;Decir qué riesgo evita cada cláusula",
+      "§CALLOUT§⚠️|Si no te salen las 3 ideas|El pilar está mal definido. Vuelve al problema de tu clienta y reescríbelo con sus palabras.",
       "Así se ve un pilar armado (ejemplo de Derecho):",
       "§PILARES§Lo que firmas sin leer|firmé algo y después me di cuenta|Atraer||Cláusula por cláusula|no entiendo lo que me piden firmar|Dar autoridad||Cómo trabajo contigo|no sé cuánto cuesta protegerme|Acercar a la venta",
       "§SUB§Tu identidad visual",
@@ -1315,7 +1318,20 @@ function renderImagen(payload){
   const url = parts[0]||'', cap = parts.slice(1).join('|');
   return `<figure style="margin:18px 0"><img src="${escapeHtml(url)}" alt="${escapeHtml(cap||'Ejemplo de identidad visual')}" style="width:100%;border-radius:14px;border:1px solid rgba(232,203,160,.3);display:block"><figcaption style="margin-top:8px;font-size:13.5px;color:var(--text4)">${escapeHtml(cap)}</figcaption></figure>`;
 }
-const VIZMARKS = {'§PASOS§':renderPasos,'§PILARES§':renderPilares,'§PALETA§':renderPaleta,'§CALLOUT§':renderCallout,'§CRUCE§':renderCruce,'§NIVELES§':renderNiveles,'§ESCALERA§':renderEscalera,'§IMAGEN§':renderImagen};
+function renderFicha(payload){
+  const parts = payload.split('|').map(s=>s.trim());
+  const nombre = parts[0]||'', problema = parts[1]||'', funcion = parts[2]||'', ideas = (parts[3]||'').split(';;').map(s=>s.trim()).filter(Boolean);
+  const c = VIZ_ACCENTS[0];
+  const row = (label, content)=>`<div style="padding:14px 0;border-bottom:1px solid rgba(232,203,160,.16)"><div style="font-size:11.5px;letter-spacing:.14em;font-weight:800;color:var(--gold4);text-transform:uppercase;margin-bottom:6px">${label}</div>${content}</div>`;
+  return `<div style="margin:18px 0;padding:6px 20px 10px;border-radius:16px;background:linear-gradient(160deg,rgba(232,203,160,.10),rgba(0,0,0,.25));border:1px solid rgba(232,203,160,.35)">
+    <div style="font-size:12px;letter-spacing:.14em;color:var(--gold3);font-weight:800;padding-top:14px">EJEMPLO DE FICHA</div>
+    ${row('1 · Nombre', `<div style="font-weight:800;font-size:18px;color:var(--gold3)">${escapeHtml(nombre)}</div>`)}
+    ${row('2 · Problema en palabras de tu clienta', `<div style="font-style:italic;font-size:15px;color:var(--text2);line-height:1.6">«${escapeHtml(problema)}»</div>`)}
+    ${row('3 · Función', `<span style="display:inline-block;padding:5px 12px;border-radius:99px;background:${c};color:#1a0d10;font-size:13px;font-weight:800">${escapeHtml(funcion)}</span>`)}
+    ${row('4 · Tres ideas', `<ol style="margin:0;padding-left:20px;color:var(--text2);font-size:15px;line-height:1.7">${ideas.map(x=>`<li style="margin-bottom:4px">${escapeHtml(x)}</li>`).join('')}</ol>`)}
+  </div>`;
+}
+const VIZMARKS = {'§PASOS§':renderPasos,'§PILARES§':renderPilares,'§PALETA§':renderPaleta,'§CALLOUT§':renderCallout,'§CRUCE§':renderCruce,'§NIVELES§':renderNiveles,'§ESCALERA§':renderEscalera,'§IMAGEN§':renderImagen,'§FICHA§':renderFicha};
 function renderLeccionParagraphs(arr, lec){
   return arr.map(p=>{
     if (isSubheading(p)) return `<h4 class="subh">${escapeHtml(p.slice(SUBMARK.length))}</h4>`;
