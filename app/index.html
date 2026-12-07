@@ -233,7 +233,7 @@ const DAYS = [
   {d:4,  fecha:'vie 4 dic', tema:'Ángulos de comunicación', recurso:'Plantilla de ángulos + clase sobre qué son y cómo encontrarlos en tu diagnóstico', tarea:'Listar tus 3 ángulos', call:false},
   {d:5,  fecha:'sáb 5 dic', tema:'Tendencias y perfil', recurso:'Guía de lectura de tendencias + clase sobre cómo leer tendencias y tu perfil frente a tu competencia', tarea:'Guardar 3 referencias que te sirvan', call:false},
   {d:6,  fecha:'dom 6 dic', tema:'Pilares + estética', recurso:'Plantilla de pilares (armamos juntas tus pilares de contenido) y aquí mismo defines tus colores y tu estética visual, antes de producir nada', tarea:'Definir tus pilares con la plantilla y dejar tus colores definidos', call:false},
-  {d:7,  fecha:'lun 7 dic', tema:'Llamada en vivo 1', recurso:'Llamada 1 a 1 con Ana, con horario reservado tras la entrega de tu estrategia de marca: afinamos los últimos puntos según tu nivel', tarea:'Preguntas abiertas', call:true},
+  {d:7,  fecha:'lun 7 dic', tema:'Llamada 1 a 1 con Ana', recurso:'Llamada 1 a 1 con Ana, con horario reservado tras la entrega de tu estrategia de marca: afinamos los últimos puntos según tu nivel', tarea:'Preguntas abiertas', call:true},
   {d:8,  fecha:'mar 8 dic', tema:'El editor', recurso:'Tutorial de conexión paso a paso de tu editor de carruseles — apalancarlo apenas tengas tus pilares listos (día 6)', tarea:'Dejar el editor conectado y probado', call:false, tutorial:'editor'},
   {d:9,  fecha:'mié 9 dic', tema:'Carruseles automatizados', recurso:'Demo grabada del editor + la automatización de carruseles', tarea:'Producir tu primer carrusel con el sistema', call:false},
   {d:10, fecha:'jue 10 dic', tema:'Editar con IA', recurso:'Video del flujo de edición con el editor de IA — úsalo sobre el carrusel que ya produjiste el día 9', tarea:'Editar una pieza con IA', call:false},
@@ -479,7 +479,7 @@ const LESSONS = {
       "El diferencial se nombra una vez y se usa todo el año en tres sitios: bio, contenido y venta.",
       "Si tu posicionamiento no sobrevive a esta llamada, mejor: es más barato romperlo hoy que en marzo."
     ],
-    "grabar": "Es en vivo. Graba la llamada completa y súbela aquí el mismo día — las que no puedan llegar la necesitan antes del día 8."
+    "grabar": "Es una llamada 1 a 1 por videollamada, con horario reservado después de la entrega de tu estrategia. Grábala completa y súbela aquí el mismo día."
   },
   "8": {
     "aprendes": "A dejar tu editor de carruseles instalado, conectado y probado.",
@@ -1386,9 +1386,9 @@ async function renderDay(dnum, light){
 
   mount.innerHTML = `
     <div class="daycard">
-      <p class="eyebrow">${day.call ? (day.destino ? 'Llamada en vivo · cierre' : 'Llamada en vivo') : 'Día ' + day.d}</p>
+      <p class="eyebrow">${day.call ? (day.destino ? 'Llamada en vivo · cierre' : (day.d===7 ? 'Llamada 1 a 1' : 'Llamada en vivo')) : 'Día ' + day.d}</p>
       <h2 class="serif">${escapeHtml(day.tema)}</h2>
-      <p class="fecha">${day.fecha}${day.call ? ' · se hace en vivo, por videollamada' : ''}</p>
+      <p class="fecha">${day.fecha}${day.call ? (day.d===7 ? ' · 1 a 1, por videollamada' : ' · se hace en vivo, por videollamada') : ''}</p>
       ${lec && lec.aprendes ? `<p class="aprendes">${escapeHtml(lec.aprendes)}</p>` : ''}
       ${(VIDEOS[dnum]||'').trim() ? `<h4 class="subh">${dnum===1 ? 'Grabación de llamada en vivo' : 'Grabación del día'}</h4>` : ''}
       ${renderVideo(dnum)}
