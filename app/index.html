@@ -536,7 +536,7 @@ const LESSONS = {
       "La segunda fuente es la que casi nadie usa y es la mejor. Todo lo que te preguntan por DM, en una consulta o en una llamada de venta es una idea de contenido ya validada: alguien de tu público necesitó decirlo con sus palabras. Empieza a guardarlas literalmente, sin corregirle la redacción, porque esas palabras exactas son tus portadas.",
       "El Gem hace que esto se renueve solo: le das tu Brand Core y tus pilares, le pasas las preguntas que vas recogiendo, y te devuelve ideas dentro de tus territorios. No es un generador de ideas al azar — es tu sistema, con tu base cargada.",
       "§PASOS§Prepara tu base|Carga tu Diagnóstico de Identidad y tu Estrategia de Marca. Si solo tienes uno, empieza con ese.||Pide lo que necesitas|Calendario de semana o de mes, una idea lista para hoy, hooks de portada, guiones de reel, carruseles o stories. Di qué ofreces, a quién y hasta cuándo si es una oferta.||Dile qué cambió|Si lanzaste una oferta, cambiaste de público o aprendiste algo clave, dilo. El Gem toma esa actualización por encima de lo anterior.",
-      "§PILARES§Calendario|el calendario de la semana o del mes|Planificar||Idea sorpresa|una idea lista para hoy|Hoy||Hooks de portada|3 opciones, siempre|Portada||Guion de reel|gancho en 3 segundos, desarrollo y CTA|Video||Carrusel|slide por slide, con portada y cuerpo|Carrusel||Stories|las historias de tu semana|Historias||Estrategia y pilares|la base de tu contenido|Estrategia||Oferta por tiempo limitado|secuencia día a día con formato, hook y CTA|Venta||Otra cosa|cuéntame con tus palabras|Libre"
+      "§PILARES§Calendario de la semana|tu semana de contenido, lista para publicar|Semana||Calendario del mes|el mes completo por pilar y formato|Mes||Idea sorpresa para hoy|una idea lista con formato, hook y CTA|Hoy||Hooks para una portada|siempre te doy 3 opciones|Portada||Guion de reel|gancho de 3 segundos, desarrollo y CTA|Reel||Carrusel completo|slide por slide, con portada y cuerpo|Carrusel||Stories|historias para tu semana|Stories||Estrategia de contenido y pilares|la base de todo lo que publicas|Estrategia||Promocionar una oferta por tiempo limitado|secuencia día a día con formato, hook y CTA|Venta||Otra cosa|cuéntame con tus palabras qué quieres crear o si algo cambió en tu marca|Libre"
     ],
     "entender": [
       "Las preguntas que ya te hacen son tu mejor banco de ideas, y son gratis.",
@@ -1260,7 +1260,7 @@ function renderPilares(payload){
   return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:18px 0">` + items.map((it,i)=>{
     const c = VIZ_ACCENTS[i % VIZ_ACCENTS.length];
     return `<div style="border-radius:14px;padding:18px;background:linear-gradient(160deg,${c}24,rgba(0,0,0,.28));border:1px solid ${c}88;border-top:5px solid ${c}">
-      <div style="font-size:12px;color:${c};letter-spacing:.14em;font-weight:800">PILAR ${i+1}</div>
+      <div style="font-size:12px;color:${c};letter-spacing:.14em;font-weight:800">${i+1}</div>
       <div style="font-weight:800;font-size:18px;color:var(--gold3);margin:4px 0 10px">${escapeHtml(it[0]||'')}</div>
       ${it[1]?`<div style="font-size:14.5px;color:var(--text2);font-style:italic;margin-bottom:12px;line-height:1.5">«${escapeHtml(it[1])}»</div>`:''}
       ${it[2]?`<span style="display:inline-block;padding:5px 11px;border-radius:99px;background:${c};color:#1a0d10;font-size:12.5px;font-weight:800">${escapeHtml(it[2])}</span>`:''}
